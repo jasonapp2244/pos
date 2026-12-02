@@ -7,6 +7,32 @@
   <a href="{{ route('admin.calculators.index') }}" class="btn btn-light d-inline-flex align-items-center gap-1"><i class="ti ti-adjustments"></i>Edit calculators</a>
 </x-page-head>
 
+@if ($demoCount)
+  <div class="card mb-3 border-warning-subtle" data-demo-notice>
+    <div class="card-body d-flex flex-wrap align-items-center gap-3">
+      <span class="kpi-icon warning"><i class="ti ti-flask"></i></span>
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-semibold">Demo mode: {{ $demoCount }} test {{ \Illuminate\Support\Str::plural('account', $demoCount) }} active</div>
+        @if (auth()->user()->is_demo)
+          <div class="small text-body-secondary">You are signed in with a demo account. Everything you create while testing is removed together with the demo accounts.</div>
+        @else
+          <div class="small text-body-secondary">When client testing is finished, remove the demo accounts and every user they created. Real accounts are not touched.</div>
+        @endif
+      </div>
+      @unless (auth()->user()->is_demo)
+        <form method="POST" action="{{ route('admin.demo.destroy') }}" class="d-flex flex-wrap align-items-center gap-2" data-confirm="Delete all demo accounts now? This cannot be undone.">
+          @csrf @method('DELETE')
+          <div class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="reset_data" value="1" id="demo-reset-data">
+            <label class="form-check-label small" for="demo-reset-data">Also reset calculators &amp; branding to the original values</label>
+          </div>
+          <button type="submit" class="btn btn-danger btn-sm d-inline-flex align-items-center gap-1"><i class="ti ti-trash"></i>Remove demo accounts</button>
+        </form>
+      @endunless
+    </div>
+  </div>
+@endif
+
 <div class="row g-3 mb-3">
   @foreach ($kpis as $k)
     <div class="col-sm-6 col-xl-3">

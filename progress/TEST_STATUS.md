@@ -1,15 +1,16 @@
 # Test status
 
-_Last run: 2026-12-02, after UI round 2 (local, Windows 10, PHP 8.2.12, Node 22.18)_
+_Last run: 2026-12-03, after the deployment kit + demo accounts (local, Windows 10, PHP 8.2.12, Node 22.18)_
 
 | Suite | Command | Result |
 |---|---|---|
-| PHPUnit (feature + unit) | `php artisan test` | **53 passed** (523 assertions) |
+| PHPUnit (feature + unit) | `php artisan test` | **60 passed** (574 assertions), incl. new `DemoAccountsTest` (7) |
 | Calculator maths | `npm run test:js` | **12 passed** |
 | Build | `npm run build` | OK |
 | Browser E2E | `npm run test:e2e` (server on :8110) | **121 passed, 1 skipped** (clipboard check is Chromium-only) |
 | Installed Firefox, both roles | `npm run test:firefox` (server on :8110) | **61 passed** |
-| Routes | `php artisan route:list` | 27 routes. No register, reset, `/up` or storage routes |
+| Release package | `deploy/build-release.ps1` + production install from the zip | OK (see DEPLOYMENT_STATUS.md) |
+| Routes | `php artisan route:list` | 28 routes (new: `DELETE <admin>/demo-accounts`). No register, reset, `/up` or storage routes |
 
 ## E2E coverage
 - **`parity.spec.mjs`**: the original HTML and the new page get identical inputs.

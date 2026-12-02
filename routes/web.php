@@ -33,6 +33,7 @@ Route::prefix(config('portal.admin_path'))
     ->middleware(['admin', 'auth.session', 'active'])
     ->group(function () {
         Route::get('/', [Admin\DashboardController::class, 'index'])->name('dashboard');
+        Route::delete('/demo-accounts', [Admin\DemoController::class, 'destroy'])->name('demo.destroy');
 
         Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
         Route::get('/users/create', [Admin\UserController::class, 'create'])->name('users.create');

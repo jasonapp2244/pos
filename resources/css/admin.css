@@ -179,6 +179,7 @@ a:hover { color: var(--brand-2); }
 .kpi-icon.success { background: var(--tint-success-ink); color: #fff; }
 .kpi-icon.purple { background: var(--tint-purple-ink); color: #fff; }
 .kpi-icon.dark { background: #212529; color: #fff; }
+.kpi-icon.warning { background: var(--tint-warning-ink); color: #fff; }
 .kpi-label { color: var(--muted); font-size: .8125rem; margin-bottom: .15rem; }
 .kpi-value { color: var(--ink); font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
 .kpi-note { font-size: .75rem; color: var(--muted); }

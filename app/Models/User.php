@@ -19,7 +19,7 @@ class User extends Authenticatable
     public const ROLE_USER = 'user';
 
     /**
-     * Only profile fields are mass assignable. role, is_active and access_slug
+     * Only profile fields are mass assignable. role, is_active, is_demo and access_slug
      * are always set explicitly so a request can never escalate privileges.
      *
      * @var list<string>
@@ -43,6 +43,7 @@ class User extends Authenticatable
     protected $attributes = [
         'role' => self::ROLE_USER,
         'is_active' => true,
+        'is_demo' => false,
     ];
 
     protected static function booted(): void
@@ -61,6 +62,7 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_demo' => 'boolean',
         ];
     }
 

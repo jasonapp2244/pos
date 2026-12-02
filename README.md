@@ -30,6 +30,16 @@ php artisan serve --port=8110
 ```
 On Windows, `start-dev.bat` does the same and opens the browser.
 
+## Deploy and client demo
+See **`docs/DEPLOYMENT.md`** for the full steps.
+
+- Build the package: `powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1`
+- Configure the server from `.env.production.example`.
+- Demo accounts:
+  - `php artisan pso:demo` creates two client test logins: one admin, one view-only user.
+  - `php artisan pso:demo-remove [--reset-data]` deletes them after testing. The same is available from the admin dashboard.
+- `php artisan pso:admin you@company.com` creates the live admin.
+
 ## Tests
 | Command | What it checks |
 |---|---|

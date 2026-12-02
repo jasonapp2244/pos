@@ -1,9 +1,9 @@
 # Project state — PSO (Pay Sales Overview) Portal
 
-_Last updated: 2026-12-02 (UI round 2)_
+_Last updated: 2026-12-03 (deployment kit + demo accounts)_
 
 ## Status
-Version 1 is complete and verified locally. It is not deployed and not under git (the folder has no repo yet).
+Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/build-release.ps1`). It is not deployed yet; waiting on hosting and domain. Git: branch `main` → `origin` https://github.com/jasonapp2244/pso (public), first pushed 2026-12-03 at `73f027c`.
 
 ## What exists
 - The two original static calculators were turned into one Laravel 12 portal. The originals are kept in `docs/original/` as the reference spec.
@@ -60,6 +60,19 @@ Version 1 is complete and verified locally. It is not deployed and not under git
 - **Branding defaults are now orange.** Two bugs fixed:
   - The branding cache key now changes with the defaults, so stale colours are never served.
   - The admin stylesheet no longer overrides the Branding colours.
+
+## Demo accounts for client testing (2026-12-03)
+- `users.is_demo` flag.
+- `php artisan pso:demo` creates `demo.admin@<APP_URL host>` (admin) and `demo.user@…` (view only, both calculators) with fresh passwords. Re-running it gives new passwords.
+- Users created **by** a demo admin are demo too.
+- A demo admin cannot edit, disable, delete or re-link real admins, and cannot remove the demo accounts (403).
+- Removal:
+  - Admin dashboard "Demo mode" bar → **Remove demo accounts**, with an optional reset of calculators and branding. Only a real admin can use it.
+  - or `php artisan pso:demo-remove [--reset-data]`
+  
+  It refuses if no real active admin exists, ends the demo sessions, and writes the audit entries `demo.created` / `demo.removed`.
+- `php artisan pso:admin {email}` creates a live admin, or gives an existing one a new password.
+- Code: `app/Support/DemoAccounts.php`, `app/Console/Commands/`, `Admin\DemoController`.
 
 ## Decisions / assumptions
 - **Negative second payment.** When cancelled clients claw back more than the second 50%, the card shows PKR 0 plus "PKR X carried to your next payment". The original showed a negative amount. Totals still show the net figure, as before.

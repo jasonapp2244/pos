@@ -18,13 +18,14 @@ class UserController extends Controller
     public function index(Request $request): View
     {
         $q = trim((string) $request->query('q', ''));
-        $filter = in_array($request->query('filter'), ['admins', 'users', 'disabled'], true) ? $request->query('filter') : 'all';
+        $filter = in_array($request->query('filter'), ['admins', 'users', 'disabled', 'demo'], true) ? $request->query('filter') : 'all';
 
         $users = User::with('calculators')
             ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
             ->when($filter === 'admins', fn ($query) => $query->where('role', User::ROLE_ADMIN))
             ->when($filter === 'users', fn ($query) => $query->where('role', User::ROLE_USER))
             ->when($filter === 'disabled', fn ($query) => $query->where('is_active', false))
+            ->when($filter === 'demo', fn ($query) => $query->where('is_demo', true))
             ->orderBy('role')->orderBy('name')
             ->paginate(20)->withQueryString();
 
@@ -37,6 +38,7 @@ class UserController extends Controller
                 'admins' => User::where('role', User::ROLE_ADMIN)->count(),
                 'users' => User::where('role', User::ROLE_USER)->count(),
                 'disabled' => User::where('is_active', false)->count(),
+                'demo' => User::where('is_demo', true)->count(),
             ],
         ]);
     }
@@ -59,6 +61,8 @@ class UserController extends Controller
         ]);
         $user->role = $data['role'];
         $user->is_active = $request->boolean('is_active');
+        // Anything a demo admin creates is test data and goes away with the demo accounts.
+        $user->is_demo = (bool) $request->user()->is_demo;
         $user->save();
         $user->calculators()->sync($data['calculators'] ?? []);
 
@@ -76,6 +80,7 @@ class UserController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
+        $this->guardRealAccount($request, $user);
         $data = $this->validated($request, $user);
         $active = $request->boolean('is_active');
 
@@ -116,6 +121,7 @@ class UserController extends Controller
 
     public function toggle(Request $request, User $user): RedirectResponse
     {
+        $this->guardRealAccount($request, $user);
         $this->guardAdminChange($request, $user, $user->role, ! $user->is_active);
         $user->is_active = ! $user->is_active;
         $user->save();
@@ -127,8 +133,9 @@ class UserController extends Controller
         return back()->with('status', $user->is_active ? 'User activated.' : 'User deactivated and signed out.');
     }
 
-    public function regenerateLink(User $user): RedirectResponse
+    public function regenerateLink(Request $request, User $user): RedirectResponse
     {
+        $this->guardRealAccount($request, $user);
         $user->regenerateAccessSlug();
         AuditLog::record('user.link_regenerated', $user->email);
 
@@ -137,6 +144,7 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        $this->guardRealAccount($request, $user);
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['user' => 'You cannot delete your own account.']);
         }
@@ -191,6 +199,14 @@ class UserController extends Controller
         $losesAdmin = $user->isAdmin() && $user->is_active && ($newRole !== User::ROLE_ADMIN || ! $newActive);
         if ($losesAdmin && User::activeAdmins()->count() <= 1) {
             abort(redirect()->back()->withErrors(['user' => 'At least one active admin is required.']));
+        }
+    }
+
+    /** A demo admin can test everything, but cannot change or remove the real admin accounts. */
+    private function guardRealAccount(Request $request, User $user): void
+    {
+        if ($request->user()->is_demo && $user->isAdmin() && ! $user->is_demo) {
+            abort(redirect()->back()->withErrors(['user' => 'Demo accounts cannot change the real admin accounts.']));
         }
     }
 

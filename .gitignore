@@ -27,3 +27,5 @@ yarn-error.log
 /blob-report
 /tests/firefox/output
 /tests/firefox/last-run.log
+
+/release

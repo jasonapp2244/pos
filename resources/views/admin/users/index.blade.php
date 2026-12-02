@@ -9,7 +9,7 @@
 <div class="card">
   <div class="card-header">
     <div class="filter-chips" role="tablist" aria-label="Filter users">
-      @foreach (['all' => 'All', 'users' => 'Users', 'admins' => 'Admins', 'disabled' => 'Disabled'] as $key => $label)
+      @foreach (array_filter(['all' => 'All', 'users' => 'Users', 'admins' => 'Admins', 'disabled' => 'Disabled', 'demo' => ($counts['demo'] || $filter === 'demo') ? 'Demo' : null]) as $key => $label)
         <a href="{{ route('admin.users.index', array_filter(['filter' => $key === 'all' ? null : $key, 'q' => $q ?: null])) }}" class="{{ $filter === $key ? 'active' : '' }}" @if($filter === $key) aria-current="true" @endif>{{ $label }}<span class="count">{{ $counts[$key] }}</span></a>
       @endforeach
     </div>
@@ -31,7 +31,8 @@
               <div class="d-flex align-items-center gap-2">
                 <span class="avatar {{ $user->avatarTone() }}">{{ $user->initials() }}</span>
                 <div class="min-w-0">
-                  <a href="{{ route('admin.users.edit', $user) }}" class="fw-semibold text-decoration-none d-block" style="color:var(--ink)">{{ $user->name }}</a>
+                  <a href="{{ route('admin.users.edit', $user) }}" class="fw-semibold text-decoration-none" style="color:var(--ink)">{{ $user->name }}</a>
+                  @if ($user->is_demo)<span class="badge-soft warning ms-1" title="Test account: removed with the demo accounts"><i class="ti ti-flask"></i>Demo</span>@endif
                   <div class="small text-body-secondary">{{ $user->email }}</div>
                 </div>
               </div>

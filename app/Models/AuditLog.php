@@ -39,6 +39,8 @@ class AuditLog extends Model
         'calculator.restored' => ['Version restored', 'ti-history', 'purple'],
         'calculator.reset' => ['Reset to original', 'ti-rotate', 'warning'],
         'branding.updated' => ['Branding changed', 'ti-palette', 'info'],
+        'demo.created' => ['Demo account ready', 'ti-flask', 'warning'],
+        'demo.removed' => ['Demo accounts removed', 'ti-trash', 'danger'],
     ];
 
     /** @return array{0:string,1:string,2:string} [label, icon, tone] */

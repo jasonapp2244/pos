@@ -28,6 +28,7 @@ class DashboardController extends Controller
             'newest' => User::where('role', User::ROLE_USER)->latest('id')->limit(5)->get(),
             'admins' => User::where('role', User::ROLE_ADMIN)->count(),
             'neverSignedIn' => (clone $users)->whereNull('last_login_at')->count(),
+            'demoCount' => User::where('is_demo', true)->count(),
         ]);
     }
 
