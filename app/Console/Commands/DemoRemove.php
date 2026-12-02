@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class DemoRemove extends Command
 {
-    protected $signature = 'pso:demo-remove
+    protected $signature = 'pos:demo-remove
         {--reset-data : Also put both calculators and the branding back to the original values}
         {--force : Do not ask for confirmation}';
 

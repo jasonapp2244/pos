@@ -1,4 +1,4 @@
-# Project state — PSO (Pay Sales Overview) Portal
+# Project state — POS (Pay Overview for Sales) Portal
 
 _Last updated: 2026-12-03 (deployment kit + demo accounts)_
 
@@ -63,15 +63,15 @@ Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/bui
 
 ## Demo accounts for client testing (2026-12-03)
 - `users.is_demo` flag.
-- `php artisan pso:demo` creates `demo.admin@<APP_URL host>` (admin) and `demo.user@…` (view only, both calculators) with fresh passwords. Re-running it gives new passwords.
+- `php artisan pos:demo` creates `demo.admin@<APP_URL host>` (admin) and `demo.user@…` (view only, both calculators) with fresh passwords. Re-running it gives new passwords.
 - Users created **by** a demo admin are demo too.
 - A demo admin cannot edit, disable, delete or re-link real admins, and cannot remove the demo accounts (403).
 - Removal:
   - Admin dashboard "Demo mode" bar → **Remove demo accounts**, with an optional reset of calculators and branding. Only a real admin can use it.
-  - or `php artisan pso:demo-remove [--reset-data]`
+  - or `php artisan pos:demo-remove [--reset-data]`
   
   It refuses if no real active admin exists, ends the demo sessions, and writes the audit entries `demo.created` / `demo.removed`.
-- `php artisan pso:admin {email}` creates a live admin, or gives an existing one a new password.
+- `php artisan pos:admin {email}` creates a live admin, or gives an existing one a new password.
 - Code: `app/Support/DemoAccounts.php`, `app/Console/Commands/`, `Admin\DemoController`.
 
 ## Decisions / assumptions

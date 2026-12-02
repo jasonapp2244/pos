@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 
 class CreateAdmin extends Command
 {
-    protected $signature = 'pso:admin {email : Email of the live admin} {--name=Admin : Display name}';
+    protected $signature = 'pos:admin {email : Email of the live admin} {--name=Admin : Display name}';
 
     protected $description = 'Create a real (live) admin account, or give an existing one a new password';
 

@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class DemoCreate extends Command
 {
-    protected $signature = 'pso:demo {--domain= : Email domain for the demo logins (default: the APP_URL host)}';
+    protected $signature = 'pos:demo {--domain= : Email domain for the demo logins (default: the APP_URL host)}';
 
     protected $description = 'Create (or refresh the passwords of) the two client demo accounts: one admin, one view-only user';
 
@@ -36,7 +36,7 @@ class DemoCreate extends Command
             $this->line('  Password: '.$a['password']);
             $this->newLine();
         }
-        $this->line('Anything the demo admin creates is also marked as demo. Remove it all later with: php artisan pso:demo-remove');
+        $this->line('Anything the demo admin creates is also marked as demo. Remove it all later with: php artisan pos:demo-remove');
 
         return self::SUCCESS;
     }

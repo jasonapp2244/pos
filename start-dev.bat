@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title PSO (Pay Sales Overview) - dev server
+title POS (Pay Overview for Sales) - dev server
 cd /d "%~dp0"
 
 where php >nul 2>nul

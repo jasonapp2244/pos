@@ -1,4 +1,4 @@
-# Deploying PSO
+# Deploying POS
 
 The server needs **PHP 8.2+** (extensions: pdo_mysql, mbstring, openssl, tokenizer, xml, ctype, fileinfo, bcmath) and **MySQL 5.7+ / MariaDB 10.3+**. No Composer or Node is needed on the server: the release package already contains `vendor/` and the compiled CSS/JS.
 
@@ -6,7 +6,7 @@ The server needs **PHP 8.2+** (extensions: pdo_mysql, mbstring, openssl, tokeniz
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1
 ```
-Output: `release\pso-<date>.zip` (about 10 MB). It contains production packages only, with no tests, no docs and no `.env`.
+Output: `release\pos-<date>.zip` (about 10 MB). It contains production packages only, with no tests, no docs and no `.env`.
 
 ## 2. Upload and configure (on the server)
 1. Create a MySQL database and a database user.
@@ -33,7 +33,7 @@ After any later change to `.env`, run `php artisan optimize` again.
 
 ## 3. Client testing with two demo accounts
 ```bash
-php artisan pso:demo                 # optional: --domain=client.com for the login emails
+php artisan pos:demo                 # optional: --domain=client.com for the login emails
 ```
 This prints two logins. The passwords are shown only once.
 
@@ -49,7 +49,7 @@ This prints two logins. The passwords are shown only once.
 
 Message to send the client (fill in from the command output):
 ```
-PSO test access
+POS test access
 Sign in: https://<domain>/login
 
 Admin (edit everything): demo.admin@<domain> / <password>
@@ -61,14 +61,14 @@ Staff user (view only):   demo.user@<domain> / <password>
 ## 4. After testing: go live
 1. Make sure a **real** admin exists. The one from `.env` (seeded in step 2) counts. To add another, or to get a new password for one:
    ```bash
-   php artisan pso:admin owner@company.com --name="Owner Name"
+   php artisan pos:admin owner@company.com --name="Owner Name"
    ```
 2. Remove the demo accounts, in either place:
    - **Admin panel:** sign in as the real admin → Dashboard → **Remove demo accounts**. Tick "Also reset calculators & branding" if the client's test edits should be discarded.
    - **Command line:**
      ```bash
-     php artisan pso:demo-remove                 # demo accounts + users they created
-     php artisan pso:demo-remove --reset-data    # also reset calculators + branding to the originals
+     php artisan pos:demo-remove                 # demo accounts + users they created
+     php artisan pos:demo-remove --reset-data    # also reset calculators + branding to the originals
      ```
    Removal signs the demo accounts out immediately. Real users and admins are never touched. A reset is saved in each calculator's history, so it can still be restored.
 3. Create the real staff accounts in Admin → Users. Each one gets a one-time card with their login and private link.

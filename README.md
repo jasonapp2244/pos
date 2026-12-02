@@ -1,4 +1,4 @@
-# PSO — Pay Sales Overview
+# POS — Pay Overview for Sales
 
 A private earnings portal for sales teams. Staff open the **Lead Gen** and **Closer** calculators. Admins control every rate, rule and piece of text in them.
 
@@ -36,9 +36,9 @@ See **`docs/DEPLOYMENT.md`** for the full steps.
 - Build the package: `powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1`
 - Configure the server from `.env.production.example`.
 - Demo accounts:
-  - `php artisan pso:demo` creates two client test logins: one admin, one view-only user.
-  - `php artisan pso:demo-remove [--reset-data]` deletes them after testing. The same is available from the admin dashboard.
-- `php artisan pso:admin you@company.com` creates the live admin.
+  - `php artisan pos:demo` creates two client test logins: one admin, one view-only user.
+  - `php artisan pos:demo-remove [--reset-data]` deletes them after testing. The same is available from the admin dashboard.
+- `php artisan pos:admin you@company.com` creates the live admin.
 
 ## Tests
 | Command | What it checks |

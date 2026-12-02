@@ -1,4 +1,4 @@
-# PSO (Pay Sales Overview) Portal
+# POS (Pay Overview for Sales) Portal
 
 Formerly "Craftpay Earnings Calculator Portal". The brand name shown to users is set in Admin → Branding.
 

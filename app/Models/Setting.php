@@ -21,7 +21,7 @@ class Setting extends Model
     }
 
     public const BRANDING_DEFAULTS = [
-        'brand_name' => 'PSO',
+        'brand_name' => 'POS',
         'light_teal' => '#F26522',
         'light_gold' => '#C2410C',
         'dark_teal' => '#FF7A3D',

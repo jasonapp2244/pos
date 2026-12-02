@@ -66,7 +66,7 @@ class DemoAccounts
     public static function remove(bool $resetData = false, ?User $by = null): array
     {
         if (User::activeAdmins()->where('is_demo', false)->doesntExist()) {
-            throw new \RuntimeException('Create a real admin account first (php artisan pso:admin you@company.com), otherwise nobody could sign in afterwards.');
+            throw new \RuntimeException('Create a real admin account first (php artisan pos:admin you@company.com), otherwise nobody could sign in afterwards.');
         }
 
         $removed = 0;

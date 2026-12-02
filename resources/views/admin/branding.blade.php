@@ -13,7 +13,7 @@
         <div class="card-body">
           <label for="brand_name" class="form-label">Company / brand name</label>
           <input id="brand_name" name="brand_name" class="form-control @error('brand_name') is-invalid @enderror" value="{{ old('brand_name', $branding['brand_name']) }}" maxlength="60" required data-preview-text=".pv-name">
-          <div class="form-text">The small line above each calculator title (e.g. "PSO · Sales") is set per calculator.</div>
+          <div class="form-text">The small line above each calculator title (e.g. "POS · Sales") is set per calculator.</div>
         </div>
       </div>
       <div class="card">

@@ -1,4 +1,4 @@
-# Builds a ready-to-upload PSO package: release\pso-<date>.zip
+# Builds a ready-to-upload POS package: release\pos-<date>.zip
 # Contains production vendor/ (no dev packages) and the compiled public/build assets,
 # so the server needs PHP + MySQL only (no Composer or Node required).
 # Usage (from the project folder):  powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1
@@ -8,7 +8,7 @@ Set-Location $root
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 $outDir = Join-Path $root 'release'
-$stage = Join-Path $outDir "pso-$stamp"
+$stage = Join-Path $outDir "pos-$stamp"
 $zip = "$stage.zip"
 
 Write-Host '1/4 Building front-end assets...'

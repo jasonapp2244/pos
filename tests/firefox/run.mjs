@@ -1,12 +1,13 @@
 // Full both-roles feature test in the INSTALLED Firefox (visible window, throwaway profile).
 // Usage: start the dev server (start-dev.bat), then `npm run test:firefox`.
 // Prints PASS/FAIL lines; writes tests/firefox/output/results.json and output/shots/*.png.
-// Cleans up after itself: deletes its +ff test user and resets the Lead Gen calculator.
+// Cleans up after itself: deletes its +ff test user, resets the Lead Gen calculator and removes demo accounts.
 // Env overrides: FIREFOX_PATH, E2E_BASE_URL.
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -411,8 +412,8 @@ try {
     await setVal(a, '#light_teal', '#1D4ED8');
     const bg = await a.$eval('.pv-main-btn', (e) => e.style.background);
     assert(bg.includes('29, 78, 216'), 'preview bg ' + bg);
-    await setVal(a, '#brand_name', 'PSO FF');
-    assert((await txt(a, '.pv-name')) === 'PSO FF', 'preview name');
+    await setVal(a, '#brand_name', 'POS FF');
+    assert((await txt(a, '.pv-name')) === 'POS FF', 'preview name');
   });
 
   await check(a, 'branding: invalid colour is rejected', async () => {
@@ -425,7 +426,7 @@ try {
   await check(a, 'branding: saved colour + name show in admin and calculators', async () => {
     await go(a, ADMIN + '/branding');
     await setVal(a, '#light_teal', '#1D4ED8');
-    await setVal(a, '#brand_name', 'PSO FF');
+    await setVal(a, '#brand_name', 'POS FF');
     await submitForm(a, 'main form button[type=submit]');
     assert((await toast(a)).includes('Branding saved'), 'toast');
     const adminBrand = await a.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--brand').trim());
@@ -433,14 +434,14 @@ try {
     await go(a, ADMIN + '/calculators/closer/view');
     const calcBrand = await a.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--teal').trim());
     assert(calcBrand.toUpperCase() === '#1D4ED8', 'calculator --teal ' + calcBrand);
-    assert((await txt(a, '.top-name')).startsWith('PSO FF'), 'brand name');
+    assert((await txt(a, '.top-name')).startsWith('POS FF'), 'brand name');
     await shot(a, 'branding-blue-calculator');
   });
 
   await check(a, 'branding: "Use default orange" restores defaults', async () => {
     await go(a, ADMIN + '/branding');
     await a.click('[data-branding-defaults]');
-    await setVal(a, '#brand_name', 'PSO');
+    await setVal(a, '#brand_name', 'POS');
     await submitForm(a, 'main form button[type=submit]');
     assert((await val(a, '#light_teal')).toUpperCase() === '#F26522', 'not orange');
   });
@@ -748,6 +749,84 @@ try {
     assert(!(await exists(u, '#h-you img')), 'img element created');
     assert(!(await u.evaluate(() => window.__xss)), 'script ran');
   });
+  /* ======================= DEMO ACCOUNTS ======================= */
+  section = 'demo';
+  const artisan = (...args) => execFileSync('php', ['artisan', ...args, '--no-ansi'], { cwd: ROOT, encoding: 'utf8' });
+  const demoOut = artisan('pos:demo', '--domain=example.com');
+  const pwOf = (i) => [...demoOut.matchAll(/Password:\s+(\S+)/g)][i][1];
+  const demoUserLink = (demoOut.match(/Private link:\s+(\S+)/) || [])[1];
+  const DEMO_CREATED = `demo.created.${STAMP}@example.com`;
+  const dCtx = await browser.createBrowserContext();
+  const duCtx = await browser.createBrowserContext();
+  const d = await newPage(dCtx);
+  const du = await newPage(duCtx);
+
+  await check(d, 'pos:demo logins work; demo admin sees the Demo mode bar without Remove', async () => {
+    assert(demoUserLink && /\/c\/[A-Za-z0-9]{40}$/.test(demoUserLink), 'no private link in command output');
+    await login(d, 'demo.admin@example.com', pwOf(0));
+    assert(d.url().endsWith(ADMIN), 'landed on ' + d.url());
+    assert((await txt(d, '[data-demo-notice]')).includes('Demo mode: 2 test accounts'), 'notice text');
+    assert(!(await exists(d, 'form[action$="/demo-accounts"]')), 'demo admin sees Remove button');
+  });
+
+  await check(d, 'user created by the demo admin is marked Demo', async () => {
+    await go(d, ADMIN + '/users/create');
+    await setVal(d, '#name', 'Client Created');
+    await setVal(d, '#email', DEMO_CREATED);
+    await d.click('[data-generate-password]');
+    await submitForm(d, 'main form[novalidate] button[type=submit]');
+    assert(await exists(d, '[data-credentials]'), 'no credentials card');
+    await go(d, ADMIN + '/users?filter=demo');
+    const rows = await d.$$eval('tbody tr', (trs) => trs.map((t) => t.innerText));
+    assert(rows.length === 3 && rows.every((r) => r.includes('Demo')), 'demo rows: ' + rows.length);
+    assert(rows.some((r) => r.includes(DEMO_CREATED)), 'created user not in Demo filter');
+  });
+
+  await check(d, 'demo admin cannot delete or disable the real admin', async () => {
+    await go(d, ADMIN + '/users?q=' + encodeURIComponent(ADMIN_EMAIL));
+    await clickNav(d, 'tbody a.btn-soft');
+    await submitForm(d, 'form[action*="/users/"] button.btn-outline-danger');
+    assert((await txt(d, '.alert-danger')).includes('Demo accounts cannot change the real admin'), 'no guard message');
+    await go(d, ADMIN + '/users?q=' + encodeURIComponent(ADMIN_EMAIL));
+    assert((await txt(d, 'tbody')).includes('Active'), 'real admin not active any more');
+  });
+
+  await check(du, 'demo user: private link opens the calculators, admin is 404', async () => {
+    await du.goto(demoUserLink, { waitUntil: 'load' });
+    await setVal(du, '#email', 'demo.user@example.com');
+    await setVal(du, '#password', pwOf(1));
+    await clickNav(du, 'form button[type=submit]');
+    assert(du.url() === demoUserLink, 'landed on ' + du.url());
+    const r = await du.goto(demoUserLink + '/closer', { waitUntil: 'load' });
+    assert(r.status() === 200 && (await txt(du, '#total')).startsWith('PKR'), 'closer not shown');
+    const adm = await du.goto(BASE + ADMIN, { waitUntil: 'load' });
+    assert(adm.status() === 404, 'admin status ' + adm.status());
+  });
+
+  await check(a, 'real admin: Demo bar with Remove, then removes all demo accounts', async () => {
+    await go(a, ADMIN);
+    assert((await txt(a, '[data-demo-notice]')).includes('3 test accounts'), 'notice count');
+    await submitForm(a, 'form[action$="/demo-accounts"] button[type=submit]');
+    assert((await toast(a)).includes('Removed 3 demo account(s)'), 'toast');
+    assert(!(await exists(a, '[data-demo-notice]')), 'notice still shown');
+    await go(a, ADMIN + '/users?q=example.com');
+    const body = await txt(a, 'tbody');
+    assert(!body.includes('demo.admin@') && !body.includes(DEMO_CREATED), 'demo users still listed');
+  });
+
+  await check(du, 'removed demo user is signed out immediately', async () => {
+    await du.goto(demoUserLink + '/closer', { waitUntil: 'load' });
+    assert(du.url().endsWith('/login'), 'still in: ' + du.url());
+  });
+
+  await check(d, 'removed demo admin is signed out immediately', async () => {
+    const r = await go(d, ADMIN + '/users');
+    assert(r.status() === 404, 'admin users status ' + r.status());
+    await go(d, '/login');
+    assert(await exists(d, '#email'), 'not on the sign-in form');
+  });
+  await dCtx.close();
+  await duCtx.close();
 } finally {
   /* ======================= CLEAN-UP ======================= */
   section = 'cleanup';
@@ -765,6 +844,10 @@ try {
       log('cleanup: test user deleted');
     }
   } catch (e) { log('cleanup: test user delete failed ' + e.message); }
+  try {
+    const left = execFileSync('php', ['artisan', 'pos:demo-remove', '--force', '--no-ansi'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    if (!left.startsWith('No demo')) log('cleanup: ' + left);
+  } catch (e) { log('cleanup: demo removal failed ' + e.message); }
   fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify({ ffEmail: FF_EMAIL, results }, null, 2));
   const fails = results.filter((r) => !r.ok);
   log(`\nTOTAL ${results.length} checks — ${results.length - fails.length} PASS, ${fails.length} FAIL`);

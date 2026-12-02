@@ -39,7 +39,7 @@ class Definitions
     private static function leadgenDefaults(): array
     {
         return [
-            'eyebrow' => 'PSO · Lead Gen',
+            'eyebrow' => 'POS · Lead Gen',
             'subtitle' => 'Enter your month and see your commission, when it is paid, and where you stand on the growth path. All amounts in {currency} at the fixed rate of {rate_money} per {usd_one}.',
             'example_note' => 'Opens with an example (Sara’s month, 13 APL). Replace it with your own numbers.',
             'footnote' => 'If a client cancels in the first 3 months, the second 50% for that client is not paid. Only deals and APLs recorded by QA and Operations count.',
@@ -137,7 +137,7 @@ class Definitions
     private static function closerDefaults(): array
     {
         return [
-            'eyebrow' => 'PSO · Sales',
+            'eyebrow' => 'POS · Sales',
             'subtitle' => 'Enter your funded deals and see your commission, your paydays including the retention bonus, and where you stand on the growth path. All amounts in {currency} at the fixed rate of {rate_money} per {usd_one}.',
             'example_note' => 'Opens with an example (Ali’s January, 4 clients, $800 target). Replace it with your own numbers.',
             'footnote' => 'Only deals recorded by QA and Operations count. Below 70% of target there is no lease commission, except for Pre Closers.',
