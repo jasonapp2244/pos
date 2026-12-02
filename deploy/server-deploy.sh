@@ -102,8 +102,10 @@ rand() { php -r 'do { $s = substr(str_replace(["+","/","="], "", base64_encode(r
 command -v git >/dev/null || die "git is not installed."
 command -v php >/dev/null || die "PHP is not installed."
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' || die "PHP 8.2+ is needed (found $(php -r 'echo PHP_VERSION;')). Change the site's PHP version in the control panel."
+# Read the module list once: piping php -m into grep -q can fail with SIGPIPE under pipefail.
+php_mods="$(php -m)"
 for ext in pdo_mysql mbstring openssl tokenizer xml ctype fileinfo; do
-  php -m | grep -qix "$ext" || die "PHP extension '$ext' is missing."
+  grep -qix "$ext" <<< "$php_mods" || die "PHP extension '$ext' is missing for $(command -v php) (PHP $(php -r 'echo PHP_VERSION;'))."
 done
 
 # ---- 2. Code: clone on the first run, fast-forward pull afterwards ----
@@ -141,7 +143,7 @@ if ! node_ok; then
   case "$(uname -m)" in x86_64) na=x64 ;; aarch64|arm64) na=arm64 ;; *) die "Unsupported CPU $(uname -m) for Node.js." ;; esac
   base="https://nodejs.org/dist/latest-v22.x"
   sums="$(curl -fsSL "$base/SHASUMS256.txt")"
-  file="$(printf '%s\n' "$sums" | awk -v s="-linux-$na.tar.gz" '$2 ~ s"$" {print $2; exit}')"
+  file="$(printf '%s\n' "$sums" | awk -v s="-linux-$na.tar.gz" '!f && $2 ~ s"$" {print $2; f=1}')"
   [ -n "$file" ] || die "Could not find a Node.js download."
   say "Installing Node.js ($file, user-local)"
   curl -fsSL "$base/$file" -o "$TOOLS/node.tgz"
