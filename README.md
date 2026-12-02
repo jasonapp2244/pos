@@ -1,67 +1,46 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# PSO — Pay Sales Overview
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A private earnings portal for sales teams. Staff open the **Lead Gen** and **Closer** calculators. Admins control every rate, rule and piece of text in them.
 
-## About Laravel
+- **Two roles.**
+  - **Admin**: edits everything: rates, tiers, designations, payouts, growth rules, every label and message, branding and users.
+  - **User**: view only. A user can enter their own numbers in the calculators assigned to them, but can't change any rule.
+- **Private access.** There are no public pages and no sign-up.
+  - The admin creates each account.
+  - Every user gets a unique private link and must also sign in.
+  - The admin area sits at a secret address (`ADMIN_PATH`), and anyone else sees "page not found".
+- **Fully dynamic.** Rules live in the database as validated JSON. Every save is versioned, so the admin can preview, restore or reset to the original values.
+- **Easy logins.** The admin can generate a strong password. A one-time card then shows the login details, with Copy all / WhatsApp / Email buttons.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
+- Laravel 12, PHP 8.2, MySQL
+- Admin panel: Blade + Bootstrap 5
+- Calculators: plain CSS/JS
+- Build: Vite
+- Icons: Tabler Icons (MIT). Fonts: Roboto and Space Grotesk, self-hosted via `@fontsource` (OFL). No external CDNs; the content security policy is `'self'`.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Run locally
+```bash
+composer install
+npm install && npm run build
+cp .env.example .env            # then set DB_*, ADMIN_PATH, ADMIN_EMAIL, ADMIN_PASSWORD
+php artisan key:generate
+php artisan migrate --seed      # creates the admin and the two calculators with their original values
+php artisan serve --port=8110
+```
+On Windows, `start-dev.bat` does the same and opens the browser.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tests
+| Command | What it checks |
+|---|---|
+| `php artisan test` | Access control, editor validation, users, UI features (PHPUnit) |
+| `npm run test:js` | Calculator maths (`compute()`), using config from `app/Calculators/Definitions.php` |
+| `npm run test:e2e` | Playwright in Chromium and Firefox. Includes a **parity** check against the original calculators in `docs/original/` |
+| `npm run test:firefox` | Both-roles click-through in the installed Firefox |
 
-## Learning Laravel
+The browser tests need the dev server running on `:8110`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
-
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-## Laravel Sponsors
-
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
-
-### Premium Partners
-
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-# pso
+## Project notes
+- `app/Calculators/Definitions.php` is the single source of truth: the original values plus the schema for the admin editor.
+- `CLAUDE.md` holds the working rules. `progress/` holds the project state and test status.
+- Never commit `.env`. It holds the admin password and the secret admin path.

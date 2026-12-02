@@ -1,0 +1,183 @@
+<title>Lead Gen Earnings Calculator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+/* Layout: one column of input panels on the left, a sticky result panel on the right; stacks on phones. */
+:root{
+  --bg:#F3F6F5; --panel:#FFFFFF; --line:#D5E1DF; --fg:#10272B; --muted:#557176;
+  --teal:#0E7C80; --teal-soft:#E1F1F0; --gold:#B87A12; --gold-soft:#FBF0D9; --good:#1E7A4A; --warn:#A8570F; --bad:#B33A28;
+  --display:'Space Grotesk',Arial,sans-serif; --body:'Inter',Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#071A1E; --panel:#0F2C31; --line:#1F4A50; --fg:#EAF2F0; --muted:#8FB0AC;
+  --teal:#3FD6D0; --teal-soft:#123E43; --gold:#F2B544; --gold-soft:#3A2D12; --good:#5FD99A; --warn:#F2A65A; --bad:#FF8A73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#071A1E; --panel:#0F2C31; --line:#1F4A50; --fg:#EAF2F0; --muted:#8FB0AC;
+  --teal:#3FD6D0; --teal-soft:#123E43; --gold:#F2B544; --gold-soft:#3A2D12; --good:#5FD99A; --warn:#F2A65A; --bad:#FF8A73; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-direction:column;gap:6px;margin-bottom:22px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--display);font-size:clamp(26px,4vw,36px);line-height:1.1;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0;max-width:65ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{font-family:var(--display);font-size:18px;margin:0}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;flex:1 1 150px;min-width:0}
+label{font-size:13px;font-weight:600;color:var(--muted)}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:600 14px var(--body);padding:9px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--teal);color:var(--panel)}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.item .money{position:relative}
+.item .money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.item .money input{padding-left:24px}
+.icon-btn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:10px;width:40px;height:40px;cursor:pointer;font-size:18px}
+.add{align-self:flex-start;border:1px dashed var(--teal);background:transparent;color:var(--teal);font:600 14px var(--body);padding:9px 14px;border-radius:10px;cursor:pointer}
+.tiers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tier{border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.tier b{font-family:var(--display);font-size:18px}
+.tier small{font-size:11px;color:var(--muted)}
+.tier.on{background:var(--gold-soft);border-color:var(--gold)}
+.tier.on b{color:var(--gold)}
+.result{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+.big{font-family:var(--display);font-size:44px;font-weight:700;line-height:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.lines{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.line{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.line span:first-child{color:var(--muted)}
+.pay{display:grid;grid-template-columns:1fr;gap:8px}
+.pay .payc{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pay .payc b{white-space:nowrap}
+.payc{background:var(--teal-soft);border-radius:10px;padding:10px 12px}
+.payc small{display:block;font-size:12px;color:var(--muted)}
+.payc b{font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
+.nudge{background:var(--gold-soft);border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px}
+.status{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:12px;border:1px solid var(--line)}
+.pill{font:700 12px var(--body);letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.up{background:var(--good);color:var(--panel)} .pill.stay{background:var(--teal);color:var(--panel)} .pill.down{background:var(--bad);color:var(--panel)}
+.note{font-size:12px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.big{transition:color .2s}}
+</style>
+
+<div class="wrap">
+<header>
+  <p class="eyebrow">Craftpay · Lead Gen</p>
+  <h1>Lead Gen Earnings Calculator</h1>
+  <p class="sub">Enter your month and see your commission, when it is paid, and where you stand on the growth path. All amounts in PKR at the fixed rate of PKR 200 per $1.</p>
+  <p class="note">Opens with an example (Sara’s month, 13 APL). Replace it with your own numbers.</p>
+</header>
+
+<div class="grid">
+<div class="col">
+  <section class="panel" aria-labelledby="h-you">
+    <h2 id="h-you">You and your month</h2>
+    <div class="seg" role="group" aria-label="Designation">
+      <button type="button" id="d-lg" aria-pressed="true">Lead Gen · 10 APL</button>
+      <button type="button" id="d-slg" aria-pressed="false">Sr. Lead Gen · 15 APL</button>
+    </div>
+    <div class="row">
+      <div class="field"><label for="month">Month the deals were funded</label><input type="month" id="month"></div>
+      <div class="field"><label for="apl">Your APL this month</label><input type="number" id="apl" min="0" step="1" inputmode="numeric"></div>
+    </div>
+    <div class="tiers" id="tiers"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-lease">
+    <h2 id="h-lease">Funded lease deals from your leads</h2>
+    <p class="hint">Monthly lease of each funded deal, in US dollars. A buyout of $1,000 or more counts here too, at the lease amount Ops gives you.</p>
+    <div class="list" id="leases"></div>
+    <button type="button" class="add" id="add-lease">+ Add deal</button>
+  </section>
+
+  <section class="panel" aria-labelledby="h-other">
+    <h2 id="h-other">Rental and small buyout deals</h2>
+    <div class="row">
+      <div class="field"><label for="rental">Rental deals this month</label><input type="number" id="rental" min="0" step="1" inputmode="numeric"></div>
+      <div class="field"><label for="buyouts">Buyouts under $1,000 (count)</label><input type="number" id="buyouts" min="0" step="1" inputmode="numeric"></div>
+    </div>
+    <p class="hint">Each funded rental deal pays PKR 2,500 once. Each small buyout pays PKR 5,000. Free rentals pay nothing.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-path">
+    <h2 id="h-path">Your growth path</h2>
+    <p class="hint">APL for the two months before this one. This month's APL comes from above.</p>
+    <div class="row">
+      <div class="field"><label for="apl2">2 months ago</label><input type="number" id="apl2" min="0" step="1" inputmode="numeric"></div>
+      <div class="field"><label for="apl1">Last month</label><input type="number" id="apl1" min="0" step="1" inputmode="numeric"></div>
+    </div>
+    <div class="status" id="status"></div>
+  </section>
+</div>
+
+<aside class="panel result" aria-labelledby="h-res">
+  <h2 id="h-res">Your commission this month</h2>
+  <div class="big" id="total">PKR 0</div>
+  <p class="hint" id="rateline"></p>
+  <div class="lines">
+    <div class="line"><span>Lease deals</span><span id="r-lease"></span></div>
+    <div class="line"><span>Small buyouts</span><span id="r-buy"></span></div>
+    <div class="line"><span>Rental deals</span><span id="r-rent"></span></div>
+  </div>
+  <div class="pay">
+    <div class="payc"><small id="p1d">First 50%</small><b id="p1">PKR 0</b></div>
+    <div class="payc"><small id="p2d">Second 50%</small><b id="p2">PKR 0</b></div>
+  </div>
+  <div class="nudge" id="nudge"></div>
+  <p class="note">If a client cancels in the first 3 months, the second 50% for that client is not paid. Only deals and APLs recorded by QA and Operations count.</p>
+</aside>
+</div>
+</div>
+
+<script>
+const RATE=200, ROLES={lg:{name:"Lead Gen",target:10,stay:5,up:15,next:"Sr. Lead Gen",below:"Move to another department if a position is open, or separation"},
+  slg:{name:"Sr. Lead Gen",target:15,stay:7.5,up:20,next:"Pre Closer",below:"One step down to Lead Gen"}};
+const TIERS=[{min:0,rate:65,label:"Below 70%"},{min:.7,rate:85,label:"70% – 99%"},{min:1,rate:110,label:"100% – 129%"},{min:1.3,rate:140,label:"130% +"}];
+let role="lg";
+const $=id=>document.getElementById(id);
+const pkr=n=>"PKR "+Math.round(n).toLocaleString("en-US");
+const num=el=>{const v=parseFloat(el.value);return isFinite(v)&&v>0?v:0};
+function tierFor(apl,t){let k=0;TIERS.forEach((x,i)=>{if(apl/t>=x.min-1e-9)k=i});return k}
+function minApl(i,t){return Math.ceil(TIERS[i].min*t-1e-9)}
+function addLease(v){const d=document.createElement("div");d.className="item";const n=document.querySelectorAll("#leases .item").length+1;
+  d.innerHTML=`<div class="money"><span>$</span><input type="number" min="0" step="1" inputmode="decimal" aria-label="Monthly lease of deal ${n}" id="lease-${Date.now()}-${n}" value="${v??""}"></div><button type="button" class="icon-btn" aria-label="Remove deal ${n}">×</button>`;
+  d.querySelector("input").addEventListener("input",calc);d.querySelector("button").addEventListener("click",()=>{d.remove();calc()});$("leases").appendChild(d)}
+function addMonths(ym,k){const [y,m]=ym.split("-").map(Number);const d=new Date(y,m-1+k,25);return d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function calc(){
+  const R=ROLES[role],t=R.target,apl=num($("apl"));
+  const ti=tierFor(apl,t),rate=TIERS[ti].rate;
+  $("tiers").innerHTML=TIERS.map((x,i)=>`<div class="tier${i===ti?" on":""}"><b>${x.rate}</b><small>${x.label}</small><small>${i===0?"0 – "+(minApl(1,t)-1):i===3?minApl(3,t)+"+":minApl(i,t)+" – "+(minApl(i+1,t)-1)} APL</small></div>`).join("");
+  const leases=[...document.querySelectorAll("#leases input")].map(num),lease=leases.reduce((a,b)=>a+b,0);
+  const cLease=lease*rate,cBuy=num($("buyouts"))*5000,cRent=num($("rental"))*2500,total=cLease+cBuy+cRent;
+  $("total").textContent=pkr(total);
+  $("rateline").textContent=`${apl} APL = ${Math.round(apl/t*100)}% of your ${t} APL target → PKR ${rate} for every $1 of lease. $${lease.toLocaleString("en-US")} of funded lease.`;
+  $("r-lease").textContent=pkr(cLease);$("r-buy").textContent=pkr(cBuy);$("r-rent").textContent=pkr(cRent);
+  $("p1").textContent=pkr(cLease/2+cBuy+cRent);$("p2").textContent=pkr(cLease/2);
+  const ym=$("month").value;const ex=cBuy&&cRent?" + rentals, buyouts":cBuy?" + buyouts":cRent?" + rentals":"";$("p1d").textContent="First 50%"+ex+(ym?" · "+addMonths(ym,2):"");
+  $("p2d").textContent=ym?"Second 50% · "+addMonths(ym,3):"Second 50%";
+  if(ti<3){const need=minApl(ti+1,t)-apl,more=lease*(TIERS[ti+1].rate-rate);
+    $("nudge").innerHTML=`<b>${need} more APL</b> moves you to PKR ${TIERS[ti+1].rate} per $1${lease?` and adds <b>${pkr(more)}</b> on the same deals.`:"."}`;}
+  else $("nudge").innerHTML="<b>Top rate.</b> Every dollar of lease from your leads pays PKR 140.";
+  const a2=num($("apl2")),a1=num($("apl1")),avg=(a2+a1+apl)/3,avgT=Math.round(avg*10)/10;let pill,txt;
+  if(avg>=R.up-1e-9){pill='<span class="pill up">Move up</span>';txt=`3-month average ${avgT} APL meets ${R.up}. Next step: pass the interview for ${R.next}.`}
+  else if(avg>=R.stay-1e-9){const needUp=Math.max(0,Math.ceil(R.up*3-a1-apl));pill='<span class="pill stay">Stay</span>';
+    txt=`3-month average ${avgT} APL. To reach a ${R.up} average next month you need ${needUp} APL, then the interview for ${R.next}.`}
+  else{const needStay=Math.max(0,Math.ceil(R.stay*3-a1-apl));pill='<span class="pill down">Below the line</span>';
+    txt=`3-month average ${avgT} APL is under ${R.stay}. ${R.below}. ${needStay} APL next month brings your average back to ${R.stay}.`}
+  $("status").innerHTML=pill+"<span>"+txt+" Lead conversion is also checked, and good conversion earns a higher salary in your next slab.</span>";
+}
+function setRole(r){role=r;$("d-lg").setAttribute("aria-pressed",r==="lg");$("d-slg").setAttribute("aria-pressed",r==="slg");calc()}
+$("d-lg").onclick=()=>setRole("lg");$("d-slg").onclick=()=>setRole("slg");
+["month","apl","rental","buyouts","apl1","apl2"].forEach(id=>$(id).addEventListener("input",calc));
+$("add-lease").onclick=()=>{addLease();calc()};
+// Example month, clearly an example: Sara's 13 APL month from the team presentation.
+$("month").value="2027-01";$("apl").value=13;$("apl2").value=14;$("apl1").value=16;[160,80,200,160].forEach(addLease);
+calc();
+</script>
