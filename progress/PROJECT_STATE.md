@@ -3,7 +3,7 @@
 _Last updated: 2026-12-03 (deployment kit + demo accounts)_
 
 ## Status
-Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/build-release.ps1`). It is not deployed yet; waiting on hosting and domain. Git: branch `main` → `origin` https://github.com/jasonapp2244/pso (public), first pushed 2026-12-03 at `73f027c`.
+Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/build-release.ps1`). It is not deployed yet; waiting on hosting and domain. Git: branch `main` → `origin` https://github.com/jasonapp2244/pos (public; renamed from `pso` on 2026-12-03, the old URL redirects), first pushed 2026-12-03 at `73f027c`.
 
 ## What exists
 - The two original static calculators were turned into one Laravel 12 portal. The originals are kept in `docs/original/` as the reference spec.
