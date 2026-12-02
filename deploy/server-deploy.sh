@@ -35,23 +35,52 @@ done
 [ -d "$APP_DIR" ] || die "Folder not found: $APP_DIR"
 APP_DIR="$(cd "$APP_DIR" && pwd)"
 
+has_tty() { { : < /dev/tty; } 2>/dev/null; }
+ask() { # ask VAR "Question" [secret]
+  local name="$1" prompt="$2" secret="${3:-}" value=""
+  if [ -n "${!name+x}" ]; then return 0; fi
+  has_tty || die "$name is not set and there is no terminal to ask. Run: $name=... followed by the same command."
+  if [ -n "$secret" ]; then read -r -s -p "$prompt: " value < /dev/tty; echo; else read -r -p "$prompt: " value < /dev/tty; fi
+  printf -v "$name" '%s' "$value"
+}
+first_install_questions() {
+  say "First install: a few questions (database details are in the control panel → Databases)"
+  ask DB_DATABASE "Database name"
+  ask DB_USERNAME "Database user"
+  ask DB_PASSWORD "Database password (hidden while typing)" secret
+  ask ADMIN_EMAIL "Your admin email (for signing in)"
+}
+
 # ---- Never build the site as root: re-run as the folder's owner (the site user). ----
 if [ "$(id -u)" -eq 0 ]; then
+  trap - ERR
   owner="$(stat -c %U "$APP_DIR")"
-  [ "$owner" != "root" ] || die "$APP_DIR is owned by root. Run this inside the site folder created by your control panel."
+  [ "$owner" != "root" ] || die "$APP_DIR is owned by root. Run this inside the site folder created by your control panel (cd /home/<site-user>/htdocs/<domain>)."
+  # The site user's session has no terminal, so the first-install questions are asked here.
+  [ -f "$APP_DIR/.env" ] || first_install_questions
   tmp="$(mktemp /tmp/pos-deploy.XXXXXX)"
+  answers="$(mktemp /tmp/pos-answers.XXXXXX)"
   if [ -f "${BASH_SOURCE[0]:-}" ]; then cp "${BASH_SOURCE[0]}" "$tmp"; else curl -fsSL "$SELF_URL" -o "$tmp"; fi
-  chown "$owner" "$tmp"; chmod 700 "$tmp"
+  : > "$answers"
+  for v in DB_DATABASE DB_USERNAME DB_PASSWORD ADMIN_EMAIL POS_URL POS_REPO; do
+    if [ -n "${!v+x}" ]; then printf 'export %s=%q\n' "$v" "${!v}" >> "$answers"; fi
+  done
+  chown "$owner" "$tmp" "$answers"; chmod 700 "$tmp"; chmod 600 "$answers"
   say "Running as site user '$owner'"
   quoted=""; for a in "${ARGS[@]+"${ARGS[@]}"}"; do quoted+=" $(printf '%q' "$a")"; done
-  envs=""; for v in DB_DATABASE DB_USERNAME DB_PASSWORD ADMIN_EMAIL POS_URL POS_REPO; do
-    [ -n "${!v+x}" ] && envs+=" $v=$(printf '%q' "${!v}")"
-  done
   set +e
-  su - "$owner" -s /bin/bash -c "cd $(printf '%q' "$APP_DIR") &&$envs bash $tmp --dir=$(printf '%q' "$APP_DIR")$quoted"
+  su - "$owner" -s /bin/bash -c "cd $(printf '%q' "$APP_DIR") && POS_ANSWERS=$answers bash $tmp --dir=$(printf '%q' "$APP_DIR")$quoted"
   rc=$?
-  rm -f "$tmp"
+  rm -f "$tmp" "$answers"
   exit $rc
+fi
+
+# Answers handed over by the root step above (private file, removed right after reading).
+if [ -n "${POS_ANSWERS:-}" ] && [ -f "$POS_ANSWERS" ]; then
+  # shellcheck disable=SC1090
+  . "$POS_ANSWERS"
+  rm -f "$POS_ANSWERS"
+  REPO="${POS_REPO:-$REPO}"
 fi
 
 cd "$APP_DIR"
@@ -59,13 +88,6 @@ TOOLS="$HOME/.pos-tools"
 mkdir -p "$TOOLS"
 export PATH="$TOOLS/node/bin:$TOOLS:$PATH"
 
-ask() { # ask VAR "Question" [secret]
-  local name="$1" prompt="$2" secret="${3:-}" value=""
-  if [ -n "${!name+x}" ]; then return 0; fi
-  [ -r /dev/tty ] || die "$name is not set and there is no terminal to ask. Pass it as $name=... before the command."
-  if [ -n "$secret" ]; then read -r -s -p "$prompt: " value < /dev/tty; echo; else read -r -p "$prompt: " value < /dev/tty; fi
-  printf -v "$name" '%s' "$value"
-}
 set_env() { # set_env KEY VALUE  (literal value, single-quoted when needed)
   local v="$2"
   case "$v" in *"'"*) die "$1 must not contain a single quote (')." ;; esac
@@ -135,11 +157,7 @@ npm run build --silent >/dev/null
 FIRST=0
 if [ ! -f .env ]; then
   FIRST=1
-  say "First install: a few questions (database details are in the control panel → Databases)"
-  ask DB_DATABASE "Database name"
-  ask DB_USERNAME "Database user"
-  ask DB_PASSWORD "Database password" secret
-  ask ADMIN_EMAIL "Your admin email (for signing in)"
+  first_install_questions
   POS_URL="${POS_URL:-https://$(basename "$APP_DIR")}"
   ADMIN_PATH="cp-$(php -r 'echo bin2hex(random_bytes(6));')"
   ADMIN_PASSWORD="$(rand 16)"
