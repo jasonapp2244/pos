@@ -3,7 +3,8 @@
 ## Open
 - [ ] Confirm the "carried to next payment" behaviour with the client. The original showed a negative second payment. Changing it back is one line in `resources/js/calculators/closer.js`.
 - [ ] Set `SHOW_DEMO_LOGINS=false` (or remove it) on the server. It is ignored outside local anyway.
-- [ ] Decide on hosting and domain, then follow `docs/DEPLOYMENT.md`: build the zip, upload, `.env` from `.env.production.example`, migrate/seed/optimize, HTTPS.
+- [ ] Push `deploy/server-deploy.sh`, then run the one-command deploy on pos.devonlinetestserver.com (set the Root Directory to `/public` and turn on SSL in CloudPanel first)
+- [ ] (old) Decide on hosting and domain, then follow `docs/DEPLOYMENT.md`: build the zip, upload, `.env` from `.env.production.example`, migrate/seed/optimize, HTTPS.
 - [ ] On the server: `php artisan pos:demo` and send the two logins to the client. After sign-off: `pos:demo-remove` (add `--reset-data` if their test edits should go).
 - [ ] Decide whether the GitHub repo should be private (it is public: client rules and `docs/original/` are visible).
 - [ ] Optional: two-factor login for admins.

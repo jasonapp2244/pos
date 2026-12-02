@@ -1,5 +1,39 @@
 # Deploying POS
 
+## One command (CloudPanel / any Linux server) — recommended
+Once, in the control panel:
+1. **Databases** → add a database and a user. Note the name, user and password.
+2. **Site → Settings → Root Directory** → `<your-domain>/public`.
+3. **SSL/TLS** → New Let's Encrypt certificate.
+
+Then, in the site folder (e.g. `/home/<site-user>/htdocs/<your-domain>`), as root or the site user:
+```bash
+curl -fsSL https://raw.githubusercontent.com/jasonapp2244/pos/main/deploy/server-deploy.sh | bash -s -- --demo
+```
+**First run.** The script:
+- asks for the database name, database user, database password and your admin email
+- downloads the code
+- installs the PHP packages, building the CSS/JS (with a private copy of Node.js if the server has none)
+- writes `.env`, with a random secret admin path and a strong admin password
+- migrates and seeds the database, then caches everything
+- with `--demo`, also prints the two client demo logins
+- checks the live site
+
+It prints your admin login at the end. Save it.
+
+**Every later run** of the same command (drop `--demo` unless you want new demo passwords):
+- turns on maintenance mode
+- pulls the latest code from GitHub
+- rebuilds, migrates and re-caches
+- turns the site back on
+
+If a step fails, it says why, and the site comes back online. Fix the problem and run the command again.
+
+The script is `deploy/server-deploy.sh`. It refuses to build as root: it re-runs itself as the site folder's owner.
+
+---
+
+## Manual install from a zip (hosting without SSH or git)
 The server needs **PHP 8.2+** (extensions: pdo_mysql, mbstring, openssl, tokenizer, xml, ctype, fileinfo, bcmath) and **MySQL 5.7+ / MariaDB 10.3+**. No Composer or Node is needed on the server: the release package already contains `vendor/` and the compiled CSS/JS.
 
 ## 1. Build the package (on this PC)

@@ -31,7 +31,10 @@ php artisan serve --port=8110
 On Windows, `start-dev.bat` does the same and opens the browser.
 
 ## Deploy and client demo
-See **`docs/DEPLOYMENT.md`** for the full steps.
+See **`docs/DEPLOYMENT.md`** for the full steps. On a Linux server (CloudPanel) the whole install, and every later update, is one command run in the site folder:
+```bash
+curl -fsSL https://raw.githubusercontent.com/jasonapp2244/pos/main/deploy/server-deploy.sh | bash -s -- --demo
+```
 
 - Build the package: `powershell -ExecutionPolicy Bypass -File deploy\build-release.ps1`
 - Configure the server from `.env.production.example`.

@@ -4,6 +4,15 @@
 
 Full guide: `docs/DEPLOYMENT.md`.
 
+**Target:** CloudPanel site `pos.devonlinetestserver.com` (folder `/home/devonlinetestserver-pos/htdocs/pos.devonlinetestserver.com`, empty apart from the placeholder `index.php`).
+
+**One-command deploy** (`deploy/server-deploy.sh`, 2026-12-03) handles both the install and later updates; see the guide for the command.
+- **Verified in Git Bash:**
+  - fresh folder with only the placeholder `index.php`: clone, composer, npm build, `.env` with a random `ADMIN_PATH` and admin password, migrate, seed, optimize and `--demo` all OK
+  - re-run as an update: maintenance mode, pull, rebuild, migrate and up; the live check reported `/login` 200 and `.env` 404
+  - wrong DB password: clear error, and the site came back up
+- **Not testable here:** the root → site-user re-run and the Node.js auto-download (Linux only).
+
 ## Deployment kit (2026-12-03)
 - **`deploy/build-release.ps1`** builds `release/pos-<date>.zip` (about 10 MB, ignored by git). It contains:
   - production `vendor/` (`--no-dev`) and the compiled `public/build`
