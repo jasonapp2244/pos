@@ -9,7 +9,7 @@ _Last run: 2026-12-03, after Monthly records (local, Windows 10, PHP 8.2.12, Nod
 | Build | `npm run build` | OK |
 | Browser E2E | `npm run test:e2e` (server on :8110) | **121 passed, 1 skipped** (clipboard check is Chromium-only) |
 | Installed Firefox, both roles | `npm run test:firefox` (server on :8110) | **81 passed** (new `records` section: 13) |
-| **Live site** Firefox, both roles (2026-12-03) | `node tests/firefox/live.mjs` (creds via env, see file header) | **66 / 68 passed**, 0 × 5xx. 2 fails = duplicate X-Frame-Options/Referrer-Policy added by the CloudPanel vhost (server config, not app) |
+| **Live site** Firefox, both roles (2026-12-04, Monthly records deployed) | `node tests/firefox/live.mjs` (creds via env, see file header) | **79 / 81 passed**, 0 × 5xx; records section 13/13 (save, re-save, reload, admin list/filters/detail, PDF+Excel, delete). 2 fails = duplicate X-Frame-Options/Referrer-Policy from the CloudPanel vhost (server config, not app) |
 | Release package | `deploy/build-release.ps1` + production install from the zip | OK (see DEPLOYMENT_STATUS.md) |
 | Routes | `php artisan route:list` | 34 routes (new: `POST /c/{slug}/{calculator}/records`, admin `records` index/show/pdf/destroy/export) |
 

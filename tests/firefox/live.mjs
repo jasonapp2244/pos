@@ -125,6 +125,21 @@ const u = await newPage(userCtx, 'user');
 let ffPassword = '';
 let ffLink = '';
 const original = { versions: {}, branding: null };
+let recordsReady = false; // true only once we know the test month was empty, so clean-up never deletes real data
+const TEST_MONTH = (() => { const d = new Date(); return `${d.getFullYear() + 1}-11`; })();
+const TEST_LABEL = new Date(Number(TEST_MONTH.slice(0, 4)), 10, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+/** Deletes the demo user's saved records for TEST_MONTH only (admin page). Returns how many. */
+async function deleteTestRecords() {
+  let n = 0;
+  for (let i = 0; i < 4; i++) {
+    await go(a, ADMIN + `/records?from=${TEST_MONTH}&to=${TEST_MONTH}&q=` + encodeURIComponent(DEMO_EMAIL));
+    if (!(await exists(a, '[data-records-table] tbody a.btn-soft'))) break;
+    await clickNav(a, '[data-records-table] tbody a.btn-soft');
+    await submitForm(a, 'form[action*="/records/"] button.btn-outline-danger');
+    n++;
+  }
+  return n;
+}
 
 try {
   /* ======================= GUEST / SECURITY ======================= */
@@ -714,6 +729,117 @@ try {
     assert((h['content-security-policy'] || '').includes("script-src 'self'"), 'csp');
   });
 
+  /* ======================= MONTHLY RECORDS ======================= */
+  // Uses a far month (TEST_MONTH) that no real person will have saved; those rows are deleted in clean-up.
+  section = 'records';
+  const status = () => txt(u, '#save-status');
+  const savedOptions = () => u.$$eval('#saved-months option', (os) => os.filter((o) => o.value).map((o) => o.value + ' ' + o.textContent.trim()));
+  const inPage = (pg, url) => pg.evaluate(async (url) => {
+    const r = await fetch(url, { credentials: 'same-origin' });
+    const b = new Uint8Array(await r.arrayBuffer());
+    return { status: r.status, type: r.headers.get('content-type') || '', head: String.fromCharCode(...b.slice(0, 4)), size: b.length };
+  }, url);
+
+  await check(u, 'calculator shows Save this month + Saved months (deploy is live)', async () => {
+    await u.goto(demoLink + '/leadgen', { waitUntil: 'load' });
+    assert(await exists(u, '#tool-save') && await exists(u, '#saved-months'), 'save tools missing — new version not deployed?');
+    assert(!(await savedOptions()).some((o) => o.startsWith(TEST_MONTH)), 'test month already saved on live — refusing to overwrite');
+    recordsReady = true;
+  });
+
+  if (recordsReady) {
+    await check(u, 'save without a month → "Pick the month first", nothing saved', async () => {
+      await u.click('#tool-reset');
+      await u.click('#tool-save');
+      await waitFor(async () => (await status()).includes('Pick the month first'));
+    });
+
+    await check(u, 'lead gen: example saved for the test month = PKR 84,000', async () => {
+      await u.click('#tool-example');
+      await setVal(u, '#month', TEST_MONTH);
+      await u.click('#tool-save');
+      await waitFor(async () => (await status()).includes(`Saved for ${TEST_LABEL} · PKR 84,000`));
+      assert((await savedOptions()).some((o) => o.startsWith(TEST_MONTH) && o.includes('PKR 84,000')), 'not in Saved months');
+    });
+
+    await check(u, 'saving the same month again replaces it → PKR 51,000, still one entry', async () => {
+      await setVal(u, '#apl', '8');
+      await u.click('#tool-save');
+      await waitFor(async () => (await status()).includes('PKR 51,000'));
+      const mine = (await savedOptions()).filter((o) => o.startsWith(TEST_MONTH));
+      assert(mine.length === 1 && mine[0].includes('PKR 51,000'), mine.join('|'));
+    });
+
+    await check(u, 'Saved months reloads the saved inputs after Start over', async () => {
+      await u.click('#tool-reset');
+      await u.select('#saved-months', TEST_MONTH);
+      await waitFor(async () => (await txt(u, '#total')) === 'PKR 51,000');
+      assert((await val(u, '#apl')) === '8' && (await count(u, '#leases .item')) === 4, 'inputs not restored');
+    });
+
+    await check(u, 'closer: Ali example saved for the test month = PKR 248,000', async () => {
+      await u.goto(demoLink + '/closer', { waitUntil: 'load' });
+      await u.click('#tool-example');
+      await setVal(u, '#month', TEST_MONTH);
+      await u.click('#tool-save');
+      await waitFor(async () => (await status()).includes(`Saved for ${TEST_LABEL} · PKR 248,000`));
+    });
+
+    await check(u, 'view-only user gets 404 on admin Monthly records', async () => {
+      const r = await go(u, ADMIN + '/records');
+      assert(r.status() === 404, 'status ' + r.status());
+    });
+
+    await check(a, 'admin: Monthly records in the sidebar, opens on last month', async () => {
+      await go(a, ADMIN);
+      await clickNav(a, '.side-nav a[href$="/records"]');
+      const now = new Date();
+      const last = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+      assert((await txt(a, '[data-period]')) === last, 'period ' + (await txt(a, '[data-period]')));
+      assert((await txt(a, '.filter-chips a.active')) === 'Last month', 'chip');
+    });
+
+    await check(a, 'admin: filter to the test month + demo user → both records, total PKR 299,000', async () => {
+      await go(a, ADMIN + `/records?from=${TEST_MONTH}&to=${TEST_MONTH}&q=` + encodeURIComponent(DEMO_EMAIL));
+      const body = await txt(a, '[data-records-table] tbody');
+      assert(body.includes('PKR 51,000') && body.includes('PKR 248,000'), 'rows');
+      assert((await txt(a, '[data-kpi="total-earnings"] .kpi-value')) === 'PKR 299,000', 'kpi ' + (await txt(a, '[data-kpi="total-earnings"] .kpi-value')));
+      assert((await txt(a, '[data-period]')) === TEST_LABEL, 'period');
+    });
+
+    await check(a, 'admin: calculator filter shows only Closer', async () => {
+      await go(a, ADMIN + `/records?from=${TEST_MONTH}&to=${TEST_MONTH}&calculator=closer&q=` + encodeURIComponent(DEMO_EMAIL));
+      const body = await txt(a, '[data-records-table] tbody');
+      assert(body.includes('PKR 248,000') && !body.includes('PKR 51,000'), 'filter');
+    });
+
+    await check(a, 'admin: record detail shows payments, retention and inputs', async () => {
+      await clickNav(a, '[data-records-table] tbody a.btn-soft');
+      assert((await txt(a, '[data-total]')) === 'PKR 248,000', 'total');
+      const page = await txt(a, 'main');
+      assert(page.includes('Retention bonus') && page.includes('Still with us') && page.includes('First payment'), 'details');
+    });
+
+    await check(a, 'admin: record PDF, list PDF and Excel download on live', async () => {
+      const pdfHref = await a.$eval('a[href$="/pdf"]', (e) => e.href);
+      let r = await inPage(a, pdfHref);
+      assert(r.status === 200 && r.type.includes('pdf') && r.head === '%PDF', 'record pdf ' + JSON.stringify(r));
+      const qs = `?from=${TEST_MONTH}&to=${TEST_MONTH}&q=` + encodeURIComponent(DEMO_EMAIL);
+      r = await inPage(a, BASE + ADMIN + '/records/export/pdf' + qs);
+      assert(r.status === 200 && r.head === '%PDF' && r.size > 2000, 'list pdf ' + JSON.stringify(r));
+      r = await inPage(a, BASE + ADMIN + '/records/export/xlsx' + qs);
+      assert(r.status === 200 && r.type.includes('spreadsheet') && r.head.startsWith('PK'), 'xlsx ' + JSON.stringify(r));
+    });
+
+    await check(a, 'admin deletes the test records (confirm) → gone, audit logged', async () => {
+      await deleteTestRecords();
+      await go(a, ADMIN + `/records?from=${TEST_MONTH}&to=${TEST_MONTH}&q=` + encodeURIComponent(DEMO_EMAIL));
+      assert((await txt(a, '[data-records-table] tbody')).includes('No saved months'), 'still listed');
+      await go(a, ADMIN + '/audit-log?action=record.deleted');
+      assert((await count(a, 'tbody tr')) >= 2, 'not audited');
+    });
+  }
+
   /* ======================= CROSS-ROLE (throwaway user) ======================= */
   section = 'cross-role';
   const ffCtx = await browser.createBrowserContext();
@@ -842,6 +968,10 @@ try {
       log('cleanup: branding put back');
     }
   } catch (e) { log('cleanup: branding restore FAILED ' + e.message); }
+  try {
+    const n = recordsReady ? await deleteTestRecords() : 0;
+    if (n) log(`cleanup: ${n} test-month record(s) deleted`);
+  } catch (e) { log('cleanup: test records delete FAILED ' + e.message); }
   try {
     await go(a, ADMIN + '/users?q=' + encodeURIComponent(FF_EMAIL));
     if (await exists(a, 'tbody a.btn-soft')) {

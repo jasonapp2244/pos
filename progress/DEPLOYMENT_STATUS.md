@@ -75,7 +75,7 @@ Build the zip → upload → `.env` → migrate/seed/optimize → HTTPS → `pos
   - Certificate still self-signed → issue Let's Encrypt.
   - Rotate APP_KEY / DB password / ADMIN_PATH (were exposed); `admin@email.com` password was posted in chat → change it; delete `you@youremail.com`.
 
-## Pending update: Monthly records (built 2026-12-03, not deployed)
+## Monthly records — deployed 2026-12-04 (commit 1dae3b0); live Firefox 79/81, records 13/13
 - New migration `2026_12_03_000200_create_monthly_records_table`, new composer packages (dompdf, openspout), new assets.
 - Deploy = commit + push, then re-run the one-command deploy on the server (it pulls, installs, builds, migrates, optimizes). PHP `dom` + `zip` required (checked by the script).
 - After deploy: re-run `node tests/firefox/live.mjs` and try Save this month as the demo user, then Admin → Monthly records → Excel/PDF.

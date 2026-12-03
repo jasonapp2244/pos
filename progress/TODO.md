@@ -8,7 +8,7 @@
 - [ ] On the server: `php artisan pos:demo` and send the two logins to the client. After sign-off: `pos:demo-remove` (add `--reset-data` if their test edits should go).
 - [ ] Decide whether the GitHub repo should be private (it is public: client rules and `docs/original/` are visible).
 - [ ] Optional: two-factor login for admins.
-- [ ] Go live with Monthly records: commit + push, then on the server re-run `deploy/server-deploy.sh` (pull, composer, build, migrate). Server PHP needs `dom` + `zip`.
+- [x] Monthly records pushed (`1dae3b0`) and deployed; live Firefox 79/81 (2026-12-04)
 - [ ] Optional: lock months older than N months against re-saving (today staff can re-save any month; every change is audited and counted).
 
 ## Done (2026-12-03, monthly records)
