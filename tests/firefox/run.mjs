@@ -749,6 +749,124 @@ try {
     assert(!(await exists(u, '#h-you img')), 'img element created');
     assert(!(await u.evaluate(() => window.__xss)), 'script ran');
   });
+  /* ======================= MONTHLY RECORDS ======================= */
+  section = 'records';
+  const status = () => txt(u, '#save-status');
+  const savedOptions = () => u.$$eval('#saved-months option', (os) => os.filter((o) => o.value).map((o) => o.textContent.trim()));
+  const inPage = (pg, url) => pg.evaluate(async (url) => {
+    const r = await fetch(url, { credentials: 'same-origin' });
+    const b = new Uint8Array(await r.arrayBuffer());
+    return { status: r.status, type: r.headers.get('content-type') || '', head: String.fromCharCode(...b.slice(0, 4)), size: b.length };
+  }, url);
+
+  await check(u, 'save without a month → asks for the month, nothing saved', async () => {
+    await u.goto(demoLink + '/leadgen', { waitUntil: 'load' });
+    await u.click('#tool-reset');
+    await u.click('#tool-save');
+    await waitFor(async () => (await status()).includes('Pick the month first'));
+    assert((await savedOptions()).length === 0, 'something was saved');
+  });
+
+  await check(u, 'lead gen: Save this month → server total, appears in Saved months', async () => {
+    await u.click('#tool-example');
+    await u.click('#tool-save');
+    await waitFor(async () => (await status()).includes('Saved for January 2027 · PKR 84,000'));
+    const opts = await savedOptions();
+    assert(opts.length === 1 && opts[0].includes('January 2027') && opts[0].includes('PKR 84,000'), opts.join('|'));
+  });
+
+  await check(u, 'saving the same month again replaces it (confirm) → one entry, new total', async () => {
+    await setVal(u, '#apl', '8');
+    await u.click('#tool-save');
+    await waitFor(async () => (await status()).includes('PKR 51,000'));
+    const opts = await savedOptions();
+    assert(opts.length === 1 && opts[0].includes('PKR 51,000'), opts.join('|'));
+  });
+
+  await check(u, 'Saved months: picking January loads the saved numbers back', async () => {
+    await u.click('#tool-reset');
+    assert((await txt(u, '#total')) === 'PKR 0', 'not reset');
+    await u.select('#saved-months', '2027-01');
+    await waitFor(async () => (await txt(u, '#total')) === 'PKR 51,000');
+    assert((await val(u, '#apl')) === '8' && (await val(u, '#month')) === '2027-01', 'inputs not restored');
+    assert((await count(u, '#leases .item')) === 4, 'leases not restored');
+    assert((await status()).includes('Showing your saved January 2027'), 'status');
+  });
+
+  await check(u, 'growth path: a saved month fills "last month" for the next month', async () => {
+    await u.click('#tool-reset');
+    await setVal(u, '#month', '2027-02');
+    await waitFor(async () => (await val(u, '#past-1')) === '8');
+    assert((await val(u, '#past-0')) === '', 'two months ago should stay empty');
+  });
+
+  await check(u, 'closer: Ali example saved = PKR 248,000', async () => {
+    await u.goto(demoLink + '/closer', { waitUntil: 'load' });
+    await u.click('#tool-save');
+    await waitFor(async () => (await status()).includes('Saved for January 2027 · PKR 248,000'));
+  });
+
+  await check(a, 'admin: Monthly records opens on last month with "Not saved yet"', async () => {
+    await go(a, ADMIN);
+    await clickNav(a, '.side-nav a[href$="/records"]');
+    const now = new Date();
+    const last = new Date(now.getFullYear(), now.getMonth() - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    assert((await txt(a, '[data-period]')) === last, 'period ' + (await txt(a, '[data-period]')));
+    assert((await txt(a, '.filter-chips a.active')) === 'Last month', 'active chip');
+    const missing = await a.$$eval('[data-missing] .missing-chip', (cs) => cs.map((c) => c.title));
+    assert(missing.includes(DEMO_EMAIL), 'demo user not in "Not saved yet": ' + missing.join('|'));
+  });
+
+  await check(a, 'admin: All months shows both saved months with totals', async () => {
+    await clickNav(a, '.filter-chips a[href*="all=1"]');
+    const body = await txt(a, '[data-records-table] tbody');
+    assert(body.includes('PKR 51,000') && body.includes('PKR 248,000'), 'rows');
+    assert((await txt(a, '[data-kpi="total-earnings"] .kpi-value')) === 'PKR 299,000', 'kpi ' + (await txt(a, '[data-kpi="total-earnings"] .kpi-value')));
+  });
+
+  await check(a, 'admin: filter by calculator and from/to months', async () => {
+    await go(a, ADMIN + '/records?from=2027-01&to=2027-01&calculator=closer');
+    const rows = await count(a, '[data-records-table] tbody tr');
+    assert(rows >= 1 && (await txt(a, '[data-records-table] tbody')).includes('PKR 248,000') && !(await txt(a, '[data-records-table] tbody')).includes('PKR 51,000'), 'closer filter');
+    assert((await txt(a, '[data-period]')) === 'January 2027', 'period');
+  });
+
+  await check(a, 'admin: record detail shows inputs, payments and retention', async () => {
+    await clickNav(a, '[data-records-table] tbody a.btn-soft');
+    assert((await txt(a, '[data-total]')) === 'PKR 248,000', 'total');
+    const page = await txt(a, 'main');
+    assert(page.includes('Retention bonus') && page.includes('Still with us') && page.includes('First payment'), 'details');
+  });
+
+  await check(a, 'admin: record PDF, list PDF and Excel downloads', async () => {
+    const pdfHref = await a.$eval('a[href$="/pdf"]', (e) => e.href);
+    let r = await inPage(a, pdfHref);
+    assert(r.status === 200 && r.type.includes('pdf') && r.head === '%PDF', 'record pdf ' + JSON.stringify(r));
+    r = await inPage(a, BASE + ADMIN + '/records/export/pdf?all=1');
+    assert(r.status === 200 && r.head === '%PDF' && r.size > 2000, 'list pdf ' + JSON.stringify(r));
+    r = await inPage(a, BASE + ADMIN + '/records/export/xlsx?all=1');
+    assert(r.status === 200 && r.type.includes('spreadsheet') && r.head.startsWith('PK'), 'xlsx ' + JSON.stringify(r));
+  });
+
+  await check(u, 'view-only user cannot open or delete records in the admin area', async () => {
+    const r = await go(u, ADMIN + '/records');
+    assert(r.status() === 404, 'records page ' + r.status());
+  });
+
+  await check(a, 'admin deletes saved months (confirm) → gone, audit logged', async () => {
+    for (let i = 0; i < 2; i++) {
+      await go(a, ADMIN + '/records?all=1&q=' + encodeURIComponent(DEMO_EMAIL));
+      if (!(await exists(a, '[data-records-table] tbody a.btn-soft'))) break;
+      await clickNav(a, '[data-records-table] tbody a.btn-soft');
+      await submitForm(a, 'form[action*="/records/"] button.btn-outline-danger');
+      assert((await toast(a)).startsWith('Deleted'), 'toast');
+    }
+    await go(a, ADMIN + '/records?all=1&q=' + encodeURIComponent(DEMO_EMAIL));
+    assert((await txt(a, '[data-records-table] tbody')).includes('No saved months'), 'still listed');
+    await go(a, ADMIN + '/audit-log?action=record.deleted');
+    assert((await count(a, 'tbody tr')) >= 2, 'not audited');
+  });
+
   /* ======================= DEMO ACCOUNTS ======================= */
   section = 'demo';
   const artisan = (...args) => execFileSync('php', ['artisan', ...args, '--no-ansi'], { cwd: ROOT, encoding: 'utf8' });
@@ -836,6 +954,15 @@ try {
     await submitForm(a, 'form[action$="/reset"] button');
     log('cleanup: lead gen reset to original');
   } catch (e) { log('cleanup: lead gen reset failed ' + e.message); }
+  try {
+    for (let i = 0; i < 3; i++) {
+      await go(a, ADMIN + '/records?all=1&q=' + encodeURIComponent(DEMO_EMAIL));
+      if (!(await exists(a, '[data-records-table] tbody a.btn-soft'))) break;
+      await clickNav(a, '[data-records-table] tbody a.btn-soft');
+      await submitForm(a, 'form[action*="/records/"] button.btn-outline-danger');
+      log('cleanup: saved month deleted');
+    }
+  } catch (e) { log('cleanup: saved months delete failed ' + e.message); }
   try {
     await go(a, ADMIN + '/users?q=' + encodeURIComponent(FF_EMAIL));
     if (await exists(a, 'tbody a.btn-soft')) {

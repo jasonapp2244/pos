@@ -13,7 +13,9 @@
   <button type="button" class="tool-btn" id="tool-reset"><i class="ti ti-eraser"></i>Start over</button>
   <button type="button" class="tool-btn" id="tool-example"><i class="ti ti-flask"></i>Load example</button>
   <button type="button" class="tool-btn" id="tool-print"><i class="ti ti-printer"></i>Print / save PDF</button>
+  @include('calculators.partials.save-tools')
 </div>
+<p class="save-status" id="save-status" role="status" aria-live="polite" hidden></p>
 
 <div class="grid">
 <div class="col">
@@ -75,5 +77,6 @@
   <a href="#h-res" tabindex="-1">Breakdown <i class="ti ti-chevron-up"></i></a>
 </div>
 
-<script type="application/json" id="calc-config">@json(['key' => 'leadgen', 'config' => $config, 'designation' => $designation])</script>
+@php($calcData = ['key' => 'leadgen', 'config' => $config, 'designation' => $designation, 'records' => $records['items'] ?? null])
+<script type="application/json" id="calc-config">@json($calcData)</script>
 @endsection

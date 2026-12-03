@@ -25,6 +25,8 @@ Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
     // Unique per-user URL. The slug must belong to the signed-in user.
     Route::get('/c/{slug}', [PortalController::class, 'index'])->name('portal.home');
     Route::get('/c/{slug}/{calculator}', [PortalController::class, 'show'])->name('portal.calculator');
+    Route::post('/c/{slug}/{calculator}/records', [PortalController::class, 'storeRecord'])
+        ->middleware('throttle:30,1')->name('portal.records.store');
 });
 
 // Admin area at an obscure prefix. Guests and non-admins get a plain 404.
@@ -56,4 +58,10 @@ Route::prefix(config('portal.admin_path'))
         Route::put('/branding', [Admin\BrandingController::class, 'update'])->name('branding.update');
 
         Route::get('/audit-log', [Admin\AuditLogController::class, 'index'])->name('audit.index');
+
+        Route::get('/records', [Admin\RecordController::class, 'index'])->name('records.index');
+        Route::get('/records/export/{format}', [Admin\RecordController::class, 'export'])->whereIn('format', ['xlsx', 'pdf'])->name('records.export');
+        Route::get('/records/{record}', [Admin\RecordController::class, 'show'])->whereNumber('record')->name('records.show');
+        Route::get('/records/{record}/pdf', [Admin\RecordController::class, 'pdf'])->whereNumber('record')->name('records.pdf');
+        Route::delete('/records/{record}', [Admin\RecordController::class, 'destroy'])->whereNumber('record')->name('records.destroy');
     });

@@ -41,6 +41,9 @@ class AuditLog extends Model
         'branding.updated' => ['Branding changed', 'ti-palette', 'info'],
         'demo.created' => ['Demo account ready', 'ti-flask', 'warning'],
         'demo.removed' => ['Demo accounts removed', 'ti-trash', 'danger'],
+        'record.saved' => ['Saved a month', 'ti-device-floppy', 'success'],
+        'record.deleted' => ['Deleted a saved month', 'ti-file-x', 'danger'],
+        'records.exported' => ['Exported records', 'ti-file-download', 'info'],
     ];
 
     /** @return array{0:string,1:string,2:string} [label, icon, tone] */

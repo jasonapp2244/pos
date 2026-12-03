@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Calculator;
 use App\Models\User;
+use App\Support\MonthlyRecords;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,6 +53,25 @@ class PortalController extends Controller
             'designation' => $user->designation_key,
             'navCalculators' => $this->visibleCalculators($user),
             'preview' => false,
+            'records' => [
+                'save_url' => route('portal.records.store', [$slug, $calculator->key]),
+                'items' => MonthlyRecords::forPage($user, $calculator),
+            ],
+        ]);
+    }
+
+    /** Save (or update) the signed-in user's month. Figures are computed on the server. */
+    public function storeRecord(Request $request, string $slug, Calculator $calculator): JsonResponse
+    {
+        $user = $this->owner($request, $slug);
+        abort_unless(Gate::forUser($user)->allows('view', $calculator), 404);
+
+        $record = MonthlyRecords::save($user, $calculator, $request->all());
+
+        return response()->json([
+            'message' => 'Saved for '.$record->label().' · '.$record->money('total'),
+            'record' => MonthlyRecords::pageItem($record),
+            'updated' => $record->save_count > 1,
         ]);
     }
 

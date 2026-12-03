@@ -48,6 +48,7 @@
                 <button class="btn btn-sm btn-light btn-icon" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions for {{ $user->name }}"><i class="ti ti-dots-vertical"></i></button>
                 <ul class="dropdown-menu dropdown-menu-end">
                   <li><a class="dropdown-item" href="{{ route('admin.users.edit', $user) }}#password-card"><i class="ti ti-key"></i>Reset password</a></li>
+                  <li><a class="dropdown-item" href="{{ route('admin.records.index', ['all' => 1, 'user' => $user->id]) }}"><i class="ti ti-report-money"></i>Monthly records</a></li>
                   @if ($user->id !== auth()->id())
                     <li><form method="POST" action="{{ route('admin.users.toggle', $user) }}">@csrf
                       <button class="dropdown-item" type="submit"><i class="ti {{ $user->is_active ? 'ti-user-off' : 'ti-user-check' }}"></i>{{ $user->is_active ? 'Disable' : 'Enable' }}</button></form></li>

@@ -61,7 +61,108 @@ function boot() {
     ? bootLeadgen(cfg, t, ex, showExample, startDesignation, ui)
     : bootCloser(cfg, t, ex, showExample, startDesignation, f, ui);
   wireToolbar(controls, ex, data.designation);
+  wireSave(controls, data.records, ui, data.key);
 }
+
+/** Shift a "YYYY-MM" month by n months. */
+function shiftMonth(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * "Save this month" (stored on the server, which recomputes every figure) and
+ * "Saved months" (load a saved month back into the page). Only present on the
+ * user's own portal page.
+ */
+function wireSave(controls, items, ui, key) {
+  const btn = $('tool-save');
+  if (!btn) return;
+  const status = $('save-status');
+  const sel = $('saved-months');
+  const selWrap = sel.closest('label');
+  let list = Array.isArray(items) ? items : [];
+
+  const show = (msg, ok) => {
+    status.hidden = false;
+    status.textContent = msg;
+    status.className = 'save-status ' + (ok ? 'ok' : 'err');
+  };
+  const renderList = () => {
+    sel.innerHTML = '<option value="">Saved months…</option>' + list
+      .map((r) => `<option value="${escapeHtml(r.month)}">${escapeHtml(r.label)} · ${escapeHtml(r.total)}</option>`).join('');
+    selWrap.hidden = !list.length;
+  };
+  renderList();
+
+  // Volume of a saved month, used to fill the growth-path inputs for earlier months.
+  const volumeOf = (r) => (key === 'leadgen'
+    ? num(r.inputs.apl)
+    : (r.inputs.deals || []).reduce((a, d) => a + num(d.v), 0));
+  const fillPast = () => {
+    const ym = $('month').value;
+    if (!ym) return;
+    const inputs = ui.pastInputs();
+    let changed = false;
+    inputs.forEach((el, i) => {
+      if (el.value !== '') return;
+      const r = list.find((x) => x.month === shiftMonth(ym, -(inputs.length - i)));
+      if (r) { el.value = String(Math.round(volumeOf(r) * 100) / 100); changed = true; }
+    });
+    if (changed) inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  $('month').addEventListener('change', fillPast);
+
+  btn.addEventListener('click', async () => {
+    const input = controls.getInputs();
+    if (!input.month) {
+      show('Pick the month first, then save.', false);
+      $('month').focus();
+      return;
+    }
+    const existing = list.find((r) => r.month === input.month);
+    if (existing && !window.confirm(`You already saved ${existing.label}. Replace it with these numbers?`)) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch(btn.dataset.url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': btn.dataset.csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify(input),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.ok && body.record) {
+        list = [body.record, ...list.filter((r) => r.month !== body.record.month)].sort((a, b) => b.month.localeCompare(a.month));
+        renderList();
+        show(body.message, true);
+      } else if (res.status === 422) {
+        show(Object.values(body.errors || {}).flat()[0] || body.message || 'Please check the numbers and try again.', false);
+      } else if (res.status === 401 || res.status === 419) {
+        show('Your session has ended. Reload the page, sign in, and save again.', false);
+      } else if (res.status === 429) {
+        show('Too many saves in one minute. Wait a moment and try again.', false);
+      } else {
+        show('Could not save right now. Please try again.', false);
+      }
+    } catch {
+      show('No connection. Check your internet and try again.', false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  sel.addEventListener('change', () => {
+    const r = list.find((x) => x.month === sel.value);
+    sel.value = '';
+    if (!r) return;
+    controls.load(r.inputs);
+    show(`Showing your saved ${r.label} (last saved ${r.saved}).`, true);
+  });
+}
+
+/** Value for an input box: 0 shows as empty, like a fresh page. */
+const boxValue = (v) => (num(v) ? String(v) : '');
 
 /** Start over / Load example / Print, plus the phone total bar and theme switch. */
 function wireToolbar(controls, ex, userDesignation) {
@@ -116,16 +217,17 @@ function bootLeadgen(cfg, t, ex, showExample, startDesignation, ui) {
     .map((d) => `<button type="button" data-key="${escapeHtml(d.key)}" aria-pressed="false">${escapeHtml(fill(t.designation_button, { name: d.name, target: d.target }))}</button>`)
     .join('');
 
+  const getInputs = () => ({
+    designation: role,
+    month: $('month').value,
+    apl: num($('apl').value),
+    past: ui.pastValues(),
+    leases: [...document.querySelectorAll('#leases input')].map((el) => num(el.value)),
+    rental: num($('rental').value),
+    buyouts: num($('buyouts').value),
+  });
   const calc = () => {
-    const r = computeLeadgen(cfg, {
-      designation: role,
-      month: $('month').value,
-      apl: num($('apl').value),
-      past: ui.pastValues(),
-      leases: [...document.querySelectorAll('#leases input')].map((el) => num(el.value)),
-      rental: num($('rental').value),
-      buyouts: num($('buyouts').value),
-    });
+    const r = computeLeadgen(cfg, getInputs());
     ui.renderTiers(r.tierCards);
     $('total').textContent = r.totalText;
     $('rateline').textContent = r.rateline;
@@ -179,6 +281,18 @@ function bootLeadgen(cfg, t, ex, showExample, startDesignation, ui) {
   setRole(role);
 
   return {
+    getInputs,
+    load(inp) {
+      clearInputs(ui.pastInputs, ['apl', 'rental', 'buyouts']);
+      $('month').value = inp.month || '';
+      $('apl').value = boxValue(inp.apl);
+      $('rental').value = boxValue(inp.rental);
+      $('buyouts').value = boxValue(inp.buyouts);
+      (inp.past || []).forEach((v, i) => { const el = ui.pastInputs()[i]; if (el) el.value = boxValue(v); });
+      const leases = (inp.leases || []).filter((v) => num(v));
+      if (leases.length) leases.forEach((v) => addLease(v)); else addLease();
+      setRole(known(inp.designation) ? inp.designation : role);
+    },
     reset(userDesignation) {
       clearInputs(ui.pastInputs, ['apl', 'rental', 'buyouts']);
       addLease();
@@ -200,20 +314,21 @@ function bootCloser(cfg, t, ex, showExample, startDesignation, f, ui) {
   const start = cfg.designations.find((d) => d.key === startDesignation) || cfg.designations[0];
   sel.value = start.key;
 
+  const getInputs = () => ({
+    designation: sel.value,
+    month: $('month').value,
+    past: ui.pastValues(),
+    deals: [...document.querySelectorAll('.deal')].map((x) => ({
+      v: num(x.querySelector('input[type=number]').value),
+      kept: x.querySelector('input[type=checkbox]').checked,
+    })),
+    rental: num($('rental').value),
+    rentalOwn: num($('rentalOwn').value),
+    buyouts: num($('buyouts').value),
+    buyoutsOwn: num($('buyoutsOwn').value),
+  });
   const calc = () => {
-    const r = computeCloser(cfg, {
-      designation: sel.value,
-      month: $('month').value,
-      past: ui.pastValues(),
-      deals: [...document.querySelectorAll('.deal')].map((x) => ({
-        v: num(x.querySelector('input[type=number]').value),
-        kept: x.querySelector('input[type=checkbox]').checked,
-      })),
-      rental: num($('rental').value),
-      rentalOwn: num($('rentalOwn').value),
-      buyouts: num($('buyouts').value),
-      buyoutsOwn: num($('buyoutsOwn').value),
-    });
+    const r = computeCloser(cfg, getInputs());
     ui.renderTiers(r.tierCards);
     $('total').textContent = r.totalText;
     $('rateline').textContent = r.rateline;
@@ -266,6 +381,17 @@ function bootCloser(cfg, t, ex, showExample, startDesignation, f, ui) {
   calc();
 
   return {
+    getInputs,
+    load(inp) {
+      clearInputs(ui.pastInputs, others);
+      $('month').value = inp.month || '';
+      others.forEach((id) => { $(id).value = boxValue(inp[id]); });
+      (inp.past || []).forEach((v, i) => { const el = ui.pastInputs()[i]; if (el) el.value = boxValue(v); });
+      const deals = (inp.deals || []).filter((d) => num(d.v));
+      if (deals.length) deals.forEach((d) => addLease(d.v, d.kept !== false)); else addLease();
+      if (known(inp.designation)) sel.value = inp.designation;
+      calc();
+    },
     reset(userDesignation) {
       clearInputs(ui.pastInputs, others);
       addLease();

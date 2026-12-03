@@ -18,6 +18,7 @@
     <a class="side-link @if(request()->routeIs('admin.dashboard')) active @endif" href="{{ route('admin.dashboard') }}"><i class="ti ti-layout-dashboard"></i>Dashboard</a>
     <div class="side-label">Manage</div>
     <a class="side-link @if(request()->routeIs('admin.users.*')) active @endif" href="{{ route('admin.users.index') }}"><i class="ti ti-users"></i>Users &amp; logins</a>
+    <a class="side-link @if(request()->routeIs('admin.records.*')) active @endif" href="{{ route('admin.records.index') }}"><i class="ti ti-report-money"></i>Monthly records</a>
     <a class="side-link @if(request()->routeIs('admin.calculators.*')) active @endif" href="{{ route('admin.calculators.index') }}"><i class="ti ti-calculator"></i>Calculators</a>
     <div class="side-label">Settings</div>
     <a class="side-link @if(request()->routeIs('admin.branding.*')) active @endif" href="{{ route('admin.branding.edit') }}"><i class="ti ti-palette"></i>Branding</a>

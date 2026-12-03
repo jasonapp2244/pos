@@ -1,9 +1,9 @@
 # Project state — POS (Pay Overview for Sales) Portal
 
-_Last updated: 2026-12-03 (deployment kit + demo accounts)_
+_Last updated: 2026-12-03 (deployed to pos.devonlinetestserver.com; live Firefox run 66/68)_
 
 ## Status
-Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/build-release.ps1`). It is not deployed yet; waiting on hosting and domain. Git: branch `main` → `origin` https://github.com/jasonapp2244/pos (public; renamed from `pso` on 2026-12-03, the old URL redirects), first pushed 2026-12-03 at `73f027c`.
+Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/build-release.ps1`). Deployed 2026-12-03 to https://pos.devonlinetestserver.com (CloudPanel); see DEPLOYMENT_STATUS.md for open server items. Git: branch `main` → `origin` https://github.com/jasonapp2244/pos (public; renamed from `pso` on 2026-12-03, the old URL redirects), first pushed 2026-12-03 at `73f027c`.
 
 ## What exists
 - The two original static calculators were turned into one Laravel 12 portal. The originals are kept in `docs/original/` as the reference spec.
@@ -73,6 +73,14 @@ Version 1 is complete and **ready to deploy** (`docs/DEPLOYMENT.md`, `deploy/bui
   It refuses if no real active admin exists, ends the demo sessions, and writes the audit entries `demo.created` / `demo.removed`.
 - `php artisan pos:admin {email}` creates a live admin, or gives an existing one a new password.
 - Code: `app/Support/DemoAccounts.php`, `app/Console/Commands/`, `Admin\DemoController`.
+
+## Monthly records (2026-12-03)
+Staff save each month from the calculator; admins track, filter and export them.
+- **User side:** "Save this month" in the calculator toolbar (month required). Saving the same month again replaces it after a confirm. "Saved months" re-opens any saved month. Choosing a month auto-fills the growth-path "earlier months" from saved months.
+- **Server computes every figure:** `app/Calculators/Engine.php` is a PHP copy of the JS money maths; the browser only sends inputs. `tests/js/engine-parity.test.mjs` checks PHP = JS on 1,050 generated months.
+- **Storage:** `monthly_records` (one row per user × calculator × month; inputs + results JSON, `total`, `save_count`, calculator version id, `is_demo`). Deleting a user keeps their records (user_id → NULL, name/email kept). Demo removal deletes demo records. Only admins can delete a record. Audit: `record.saved` (with previous total), `record.deleted`, `records.exported`.
+- **Admin:** sidebar "Monthly records" (`Admin\RecordController`). Opens on last month; chips (last month / this month / last 3 months / this year / all), from–to month, calculator, person, growth, search. KPIs, "Not saved yet" list (active users with access but no record, single month only), table, detail page, delete. Exports: Excel (`App\Support\RecordExport`, openspout: Records / By person / Not saved yet sheets) and PDF (dompdf, list landscape, one record portrait; font subsetting on, PDF JS off). Links from users list menu and dashboard.
+- New packages: `barryvdh/laravel-dompdf`, `openspout/openspout` (need PHP `dom` + `zip`; deploy script now checks them).
 
 ## Decisions / assumptions
 - **Negative second payment.** When cancelled clients claw back more than the second 50%, the card shows PKR 0 plus "PKR X carried to your next payment". The original showed a negative amount. Totals still show the net figure, as before.

@@ -1,16 +1,17 @@
 # Test status
 
-_Last run: 2026-12-03, after the deployment kit + demo accounts (local, Windows 10, PHP 8.2.12, Node 22.18)_
+_Last run: 2026-12-03, after Monthly records (local, Windows 10, PHP 8.2.12, Node 22.18)_
 
 | Suite | Command | Result |
 |---|---|---|
-| PHPUnit (feature + unit) | `php artisan test` | **60 passed** (574 assertions), incl. new `DemoAccountsTest` (7) |
-| Calculator maths | `npm run test:js` | **12 passed** |
+| PHPUnit (feature + unit) | `php artisan test` | **72 passed** (676 assertions), incl. new `MonthlyRecordsTest` (12) |
+| Calculator maths + PHP/JS parity | `npm run test:js` | **14 passed** (incl. 1,050 generated months PHP = JS) |
 | Build | `npm run build` | OK |
 | Browser E2E | `npm run test:e2e` (server on :8110) | **121 passed, 1 skipped** (clipboard check is Chromium-only) |
-| Installed Firefox, both roles | `npm run test:firefox` (server on :8110) | **61 passed** |
+| Installed Firefox, both roles | `npm run test:firefox` (server on :8110) | **81 passed** (new `records` section: 13) |
+| **Live site** Firefox, both roles (2026-12-03) | `node tests/firefox/live.mjs` (creds via env, see file header) | **66 / 68 passed**, 0 × 5xx. 2 fails = duplicate X-Frame-Options/Referrer-Policy added by the CloudPanel vhost (server config, not app) |
 | Release package | `deploy/build-release.ps1` + production install from the zip | OK (see DEPLOYMENT_STATUS.md) |
-| Routes | `php artisan route:list` | 28 routes (new: `DELETE <admin>/demo-accounts`). No register, reset, `/up` or storage routes |
+| Routes | `php artisan route:list` | 34 routes (new: `POST /c/{slug}/{calculator}/records`, admin `records` index/show/pdf/destroy/export) |
 
 ## E2E coverage
 - **`parity.spec.mjs`**: the original HTML and the new page get identical inputs.

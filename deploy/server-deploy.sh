@@ -104,7 +104,7 @@ command -v php >/dev/null || die "PHP is not installed."
 php -r 'exit(version_compare(PHP_VERSION, "8.2.0", ">=") ? 0 : 1);' || die "PHP 8.2+ is needed (found $(php -r 'echo PHP_VERSION;')). Change the site's PHP version in the control panel."
 # Read the module list once: piping php -m into grep -q can fail with SIGPIPE under pipefail.
 php_mods="$(php -m)"
-for ext in pdo_mysql mbstring openssl tokenizer xml ctype fileinfo; do
+for ext in pdo_mysql mbstring openssl tokenizer xml ctype fileinfo dom zip; do
   grep -qix "$ext" <<< "$php_mods" || die "PHP extension '$ext' is missing for $(command -v php) (PHP $(php -r 'echo PHP_VERSION;'))."
 done
 
@@ -197,17 +197,30 @@ fi
 # ---- 8. Check the live site ----
 url="$(grep '^APP_URL=' .env | cut -d= -f2- | tr -d "'\"")"
 apath="$(grep '^ADMIN_PATH=' .env | cut -d= -f2- | tr -d "'\"")"
-code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url/login" || true)"
-envcode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url/.env" || true)"
+# Ask this server's own web server for the site, so the check works before DNS
+# points here and while the certificate is still self-signed.
+host="${url#*://}"; host="${host%%/*}"
+local_get() { # $1 = path; prints the HTTP status
+  curl -sk -o /dev/null -w '%{http_code}' --max-time 15 \
+    --resolve "$host:443:127.0.0.1" --resolve "$host:80:127.0.0.1" "$url$1" || true
+}
+code="$(local_get /login)"
+envcode="$(local_get /.env)"
+dnscode="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$url/login" || true)"
 echo
-if [ "$code" = "200" ]; then
-  say "Live: $url/login is up"
-elif [ "$code" = "000" ]; then
-  warn "$url did not answer. If SSL is not set up yet: control panel → SSL/TLS → New Let's Encrypt certificate."
-else
-  warn "$url/login returned $code. Set the site's Root Directory to: $(basename "$APP_DIR")/public (control panel → Site → Settings), then open $url/login again."
+if [ "$envcode" = "200" ]; then
+  warn "DANGER: $url/.env is readable by anyone. Control panel → Site → Settings → Root Directory must be: $(basename "$APP_DIR")/public — change it now, then run this command again."
 fi
-[ "$envcode" = "200" ] && warn "DANGER: $url/.env is publicly readable. Point the Root Directory at the public/ folder now."
+if [ "$code" = "200" ]; then
+  say "This server answers $url/login"
+else
+  warn "This server returned $code for $url/login. Set the site's Root Directory to: $(basename "$APP_DIR")/public (control panel → Site → Settings), then run this command again."
+fi
+if [ "$dnscode" = "000" ]; then
+  warn "$host is not reachable from the internet yet. Add a DNS A record for it pointing at this server's IP ($(curl -s4 --max-time 10 ifconfig.me || echo 'run: curl -4 ifconfig.me')), then issue the Let's Encrypt certificate (control panel → SSL/TLS)."
+elif [ "$dnscode" = "200" ]; then
+  say "Live: $url/login is up"
+fi
 
 if [ "$FIRST" -eq 1 ]; then
   cat <<EOF

@@ -266,3 +266,8 @@ code { color: var(--tint-purple-ink); word-break: break-all; }
 .mini-calc .mini-pill { font-size: .7rem; font-weight: 700; text-transform: uppercase; padding: .2rem .6rem; border-radius: 999px; color: #fff; }
 
 @media print { .app-sidebar, .app-header, .action-bar { display: none !important; } .app-main { margin: 0; padding: 0; } }
+
+/* Monthly records: people who have not saved the selected month */
+.missing-chip { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem .75rem .4rem .4rem; border: 1px solid var(--bs-border-color); border-radius: 999px; text-decoration: none; line-height: 1.15; background: var(--bs-body-bg); }
+.missing-chip:hover { border-color: var(--brand); }
+.record-figures .stat-line strong { font-variant-numeric: tabular-nums; }

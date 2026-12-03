@@ -73,6 +73,7 @@
       <div class="card-header"><h2 class="card-title"><i class="ti ti-bolt text-brand"></i>Quick actions</h2></div>
       <div class="card-body d-grid gap-2">
         <a href="{{ route('admin.users.create') }}" class="btn btn-soft text-start d-flex align-items-center gap-2"><i class="ti ti-user-plus fs-5"></i>Create a login for a staff member</a>
+        <a href="{{ route('admin.records.index') }}" class="btn btn-light text-start d-flex align-items-center gap-2"><i class="ti ti-report-money fs-5 text-brand"></i>Last month’s saved earnings</a>
         @foreach ($calculators as $calc)
           <a href="{{ route('admin.calculators.edit', $calc) }}" class="btn btn-light text-start d-flex align-items-center gap-2"><i class="ti ti-adjustments fs-5 text-brand"></i>Edit {{ $calc->title }}</a>
         @endforeach

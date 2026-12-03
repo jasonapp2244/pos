@@ -8,7 +8,11 @@
 - [ ] On the server: `php artisan pos:demo` and send the two logins to the client. After sign-off: `pos:demo-remove` (add `--reset-data` if their test edits should go).
 - [ ] Decide whether the GitHub repo should be private (it is public: client rules and `docs/original/` are visible).
 - [ ] Optional: two-factor login for admins.
-- [ ] Optional: let users save their monthly entries (needs a PHP mirror of `compute()` if results must be trusted server-side).
+- [ ] Go live with Monthly records: commit + push, then on the server re-run `deploy/server-deploy.sh` (pull, composer, build, migrate). Server PHP needs `dom` + `zip`.
+- [ ] Optional: lock months older than N months against re-saving (today staff can re-save any month; every change is audited and counted).
+
+## Done (2026-12-03, monthly records)
+- [x] Save this month / Saved months / growth auto-fill; server-side engine with JS parity test; admin Monthly records with filters, Not saved yet, detail, delete; Excel + PDF exports
 
 ## Done (2026-12-03, deployment kit)
 - [x] Demo accounts (`is_demo`): `pos:demo`, `pos:demo-remove`, `pos:admin`; dashboard "Remove demo accounts"; Demo filter/badge; demo admin can't touch real admins
@@ -24,3 +28,9 @@
 - [x] Calculator JS rewritten as config-driven `compute()`, matching the originals in every tested case
 - [x] Users CRUD, enable/disable, new link, delete; branding; audit log; change own password
 - [x] PHPUnit, node unit, and Playwright tests (parity + admin flow + console) in Chromium and Firefox
+
+## Live server follow-ups (2026-12-03, after the live Firefox run)
+- [ ] CloudPanel → Sites → pos → Vhost: remove the panel's `add_header` security lines (they duplicate X-Frame-Options/Referrer-Policy with weaker values).
+- [ ] Issue Let's Encrypt (certificate is self-signed).
+- [ ] Rotate APP_KEY, DB password, ADMIN_PATH (exposed while the root pointed at the project folder), then `php artisan optimize` and re-run `pos:demo`.
+- [ ] Change the `admin@email.com` password (posted in chat) / move it to a real address; delete `you@youremail.com`.

@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Calculators\Definitions;
 use App\Models\AuditLog;
 use App\Models\Calculator;
+use App\Models\MonthlyRecord;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +78,8 @@ class DemoAccounts
                 $user->delete();
                 $removed++;
             }
+            // Months saved by demo accounts are test data too.
+            MonthlyRecord::where('is_demo', true)->delete();
 
             if ($resetData) {
                 foreach (Calculator::all() as $calc) {

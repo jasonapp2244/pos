@@ -1,6 +1,21 @@
 # Deployment status
 
-**Ready to deploy, not deployed yet.** Waiting on the hosting and domain decision. Runs locally via `start-dev.bat` → http://127.0.0.1:8110.
+**Deployed to the server 2026-12-03, NOT live yet — two blockers (user action):**
+1. **Root Directory wrong (security).** CloudPanel serves the project folder instead of `public/`. Checked via the server IP with the Host header:
+   - `/.env`, `/composer.json`, `/artisan` → 200
+   - `/login` → 404
+
+   Fix: Site → Settings → Root Directory = `pos.devonlinetestserver.com/public`.
+
+   Because `.env` was downloadable (only by someone who knew the hostname; DNS never resolved and the cert is self-signed), rotate afterwards:
+   - DB password
+   - `APP_KEY` (`php artisan key:generate --force`, then `optimize`)
+   - admin password (`pos:admin`)
+2. **No DNS record.** `pos` does not exist on the Hostinger nameservers (`ns1/ns2.dns-parking.com`). It needs an A record → the VPS IP. `hubcrm.devonlinetestserver.com` = 72.60.125.95, which is probably the same VPS; confirm with `curl -4 ifconfig.me`. Then issue the Let's Encrypt cert. The current cert is self-signed.
+
+**Script fix:** `deploy/server-deploy.sh` now runs its live check against 127.0.0.1 with the site's hostname, so it catches a wrong root or an exposed `.env` even before DNS exists. The old check went through DNS, got `000`, and stayed silent.
+
+Runs locally via `start-dev.bat` → http://127.0.0.1:8110.
 
 Full guide: `docs/DEPLOYMENT.md`.
 
@@ -46,3 +61,21 @@ Build the zip → upload → `.env` → migrate/seed/optimize → HTTPS → `pos
 - Back up the DB before each update.
 - Calculator configs have their own history (Admin → Calculators → History).
 - The `is_demo` migration has a working `down()`.
+
+## 2026-12-03 Live check — pos.devonlinetestserver.com (72.60.125.95, nginx/CloudPanel)
+- DNS resolves. HTTP → HTTPS 301 OK.
+- **Site root points at the project folder, not `public/`**: `/` 403 (no index file), `/public/index.php` 302 → `/public/index.php/login`.
+- **Exposed files (200):** `/.env` (1234 bytes), `/composer.json`, `/artisan`, `/README.md`, `/deploy/…`. `.git` 403. Treat every value in that `.env` as leaked (APP_KEY, DB password, ADMIN_PATH, mail credentials if set).
+- Certificate is self-signed (CN=pos.devonlinetestserver.com); no Let's Encrypt yet.
+- Fix: CloudPanel → Site → Settings → Root Directory `…/public`; issue Let's Encrypt; rotate APP_KEY, DB password, ADMIN_PATH (and SMTP password if set); `php artisan optimize`. Then re-check `/.env` = 404.
+- **Later 2026-12-03:** root fixed (`/.env` etc. → 404), app reachable. `pos:admin` + `pos:demo` run on the server.
+- **Live Firefox run** (`tests/firefox/live.mjs`, demo admin + demo user + throwaway user): 66/68 pass, no 5xx, no app console errors. Calculators restored to their pre-test versions, branding put back, throwaway user deleted; demo accounts untouched.
+- Open on the server:
+  - CloudPanel vhost adds its own `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `X-XSS-Protection`, `X-Content-Type-Options`, `X-Permitted-Cross-Domain-Policies` → duplicates the app's stricter headers. Remove those `add_header` lines in Sites → pos → Vhost.
+  - Certificate still self-signed → issue Let's Encrypt.
+  - Rotate APP_KEY / DB password / ADMIN_PATH (were exposed); `admin@email.com` password was posted in chat → change it; delete `you@youremail.com`.
+
+## Pending update: Monthly records (built 2026-12-03, not deployed)
+- New migration `2026_12_03_000200_create_monthly_records_table`, new composer packages (dompdf, openspout), new assets.
+- Deploy = commit + push, then re-run the one-command deploy on the server (it pulls, installs, builds, migrates, optimizes). PHP `dom` + `zip` required (checked by the script).
+- After deploy: re-run `node tests/firefox/live.mjs` and try Save this month as the demo user, then Admin → Monthly records → Excel/PDF.
